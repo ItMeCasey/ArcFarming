@@ -7,7 +7,6 @@ import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.MouseKey;
 import com.itmecasey.barelycore.api.client.Panels;
 import com.itmecasey.barelycore.api.client.widget.SideConfig;
-import com.itmecasey.barelycore.api.client.widget.SidePanel;
 import com.itmecasey.barelycore.api.gui.FaceState;
 import com.itmecasey.barelycore.api.gui.Glyph;
 import com.itmecasey.barelycore.api.layout.FaceLabel;
@@ -15,6 +14,7 @@ import com.itmecasey.barelycore.api.theme.Theme.Color;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -23,16 +23,21 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-/** A machine's settings window: Side Config (a sub tab per capability), Area where the machine has one, and Settings. */
-public final class SettingsPanel implements SidePanel.Content {
-    private static final int WIDTH = 140;
-    private static final int TABS = 16;
-    private static final int ROW = 16;
-    private static final int SWITCH_WIDTH = 22;
-
-    private enum Page {
-        SIDES, AREA, SETTINGS
+/**
+ * The tabs of a machine screen and everything behind them but the first: Side Config (with a sub tab per capability),
+ * Area where the machine has one, and Settings. Coordinates are relative to the screen panel.
+ */
+final class SettingsPages {
+    enum Page {
+        MACHINE, SIDES, AREA, SETTINGS
     }
+
+    private static final int TABS_TOP = 17;
+    private static final int TABS_HEIGHT = 15;
+    private static final int TOP = TABS_TOP + TABS_HEIGHT + 6;
+    private static final int COLUMN = 132;
+    private static final int ROW = 20;
+    private static final int SWITCH_WIDTH = 22;
 
     private record Toggle(String key, BooleanSupplier on, int button) {
     }
@@ -43,15 +48,18 @@ public final class SettingsPanel implements SidePanel.Content {
     private final List<Resource> resources;
     private final List<Page> pages = new ArrayList<>();
     private final List<Toggle> toggles;
-    private Page page = Page.SIDES;
+    private final int width;
+    private Page page = Page.MACHINE;
     private int resource;
 
-    SettingsPanel(MachineMenu menu, IntConsumer send, Supplier<Direction> front) {
+    SettingsPages(MachineMenu menu, IntConsumer send, Supplier<Direction> front) {
         this.menu = menu;
         this.send = send;
+        this.width = MachineMenu.width(menu.kind);
         resources = Arrays.stream(Resource.values()).filter(r -> r.appliesTo(menu.kind)).toList();
-        pages.add(Page.SIDES);
         boolean area = menu.kind.area != Rules.Area.NONE;
+        pages.add(Page.MACHINE);
+        pages.add(Page.SIDES);
         if (area) {
             pages.add(Page.AREA);
         }
@@ -137,76 +145,78 @@ public final class SettingsPanel implements SidePanel.Content {
         this.toggles = area ? List.of(grid, effects, mute) : List.of(effects, mute);
     }
 
-    /** Shows one of the tabs, by its place in the row. */
-    public void showTab(int index) {
-        page = pages.get(index);
+    Page page() {
+        return page;
+    }
+
+    void show(Page wanted) {
+        if (pages.contains(wanted)) {
+            page = wanted;
+            menu.itemsShown = wanted == Page.MACHINE;
+        }
+    }
+
+    private int tabLeft(int index) {
+        return 8 + (width - 16) * index / pages.size();
+    }
+
+    private int column() {
+        return (width - COLUMN) / 2;
     }
 
     private int sidesLeft() {
-        return (WIDTH - sides.width()) / 2;
-    }
-
-    @Override
-    public int width() {
-        return WIDTH;
-    }
-
-    @Override
-    public int height() {
-        return TABS + Math.max(sides.height(), 4 * ROW) + 4;
-    }
-
-    private int tabWidth(Page tab) {
-        int text = Minecraft.getInstance().font.width(title(tab));
-        int total = pages.stream().mapToInt(p -> Minecraft.getInstance().font.width(title(p))).sum();
-        return text + (WIDTH - 4 - total) / pages.size();
+        return (width - sides.width()) / 2;
     }
 
     private static Component title(Page tab) {
-        return Component.translatable("gui.arcfarming.tab." + tab.name().toLowerCase(java.util.Locale.ROOT));
+        return Component.translatable("gui.arcfarming.tab." + tab.name().toLowerCase(Locale.ROOT));
     }
 
-    @Override
-    public void draw(Canvas canvas, int left, int top, int mouseX, int mouseY) {
-        int x = left + 2;
-        for (Page tab : pages) {
-            int w = tabWidth(tab);
-            boolean selected = tab == page;
-            Component title = title(tab);
-            canvas.text(title, x + (w - canvas.textWidth(title)) / 2, top + 5, canvas.color(selected ? Color.ACCENT : Color.TEXT_MUTED));
+    void draw(Canvas canvas, int left, int top, int mouseX, int mouseY) {
+        canvas.fill(left + 8, top + TABS_TOP + TABS_HEIGHT - 1, left + width - 8, top + TABS_TOP + TABS_HEIGHT, canvas.color(Color.BORDER));
+        for (int i = 0; i < pages.size(); i++) {
+            int x0 = left + tabLeft(i);
+            int x1 = left + tabLeft(i + 1);
+            boolean selected = pages.get(i) == page;
+            Component title = title(pages.get(i));
+            canvas.text(title, x0 + (x1 - x0 - canvas.textWidth(title)) / 2, top + TABS_TOP + 3, canvas.color(selected ? Color.ACCENT : Color.TEXT_MUTED));
             if (selected) {
-                canvas.fill(x + 2, top + TABS - 1, x + w - 2, top + TABS, canvas.color(Color.ACCENT));
+                canvas.fill(x0, top + TABS_TOP + TABS_HEIGHT - 2, x1, top + TABS_TOP + TABS_HEIGHT, canvas.color(Color.ACCENT));
             }
-            x += w;
         }
-        int y = top + TABS;
+        int x = left + column();
+        int y = top + TOP;
         switch (page) {
+            case MACHINE -> {
+            }
             case SIDES -> sides.draw(canvas, left + sidesLeft(), y, mouseX, mouseY);
             case AREA -> {
                 for (int axis = 0; axis < 3; axis++) {
-                    canvas.text(Component.literal("XYZ".charAt(axis) + "  " + menu.offset(axis)), left + 10, y + 7, canvas.color(Color.TEXT));
-                    button(canvas, left + WIDTH - 34, y + 5, "-", mouseX, mouseY);
-                    button(canvas, left + WIDTH - 19, y + 5, "+", mouseX, mouseY);
+                    canvas.text(Component.literal(String.valueOf("XYZ".charAt(axis))), x, y + 2, canvas.color(Color.TEXT));
+                    Component value = Component.literal(String.valueOf(menu.offset(axis)));
+                    canvas.text(value, x + COLUMN - 27 - canvas.textWidth(value) / 2, y + 2, canvas.color(Color.TEXT));
+                    button(canvas, left, top, x + COLUMN - 54, y, "-", mouseX, mouseY);
+                    button(canvas, left, top, x + COLUMN - 12, y, "+", mouseX, mouseY);
                     y += ROW;
                 }
-                canvas.text(Component.translatable("gui.arcfarming.area.reset"), left + 10, y + 7, canvas.color(Color.TEXT_MUTED));
-                button(canvas, left + WIDTH - 19, y + 5, "0", mouseX, mouseY);
+                canvas.text(Component.translatable("gui.arcfarming.area.reset"), x, y + 2, canvas.color(Color.TEXT));
+                button(canvas, left, top, x + COLUMN - 12, y, "0", mouseX, mouseY);
             }
             case SETTINGS -> {
                 for (Toggle toggle : toggles) {
                     boolean on = toggle.on.getAsBoolean();
-                    canvas.text(Component.translatable("gui.arcfarming." + toggle.key), left + 10, y + 7, canvas.color(Color.TEXT));
-                    int sx = left + WIDTH - SWITCH_WIDTH - 7;
-                    Panels.button(canvas, sx, y + 5, SWITCH_WIDTH, 12, inside(mouseX, mouseY, sx, y + 5, SWITCH_WIDTH, 12), false);
+                    canvas.text(Component.translatable("gui.arcfarming." + toggle.key), x, y + 2, canvas.color(Color.TEXT));
+                    int sx = x + COLUMN - SWITCH_WIDTH;
+                    Panels.button(canvas, sx, y, SWITCH_WIDTH, 12, inside(mouseX, mouseY, sx, y, SWITCH_WIDTH, 12), false);
                     int knob = on ? sx + SWITCH_WIDTH - 10 : sx + 2;
-                    canvas.fill(knob, y + 7, knob + 8, y + 15, canvas.color(on ? Color.ACCENT : Color.TEXT_MUTED));
+                    canvas.fill(knob, y + 2, knob + 8, y + 10, canvas.color(on ? Color.ACCENT : Color.TEXT_MUTED));
                     y += ROW;
                 }
             }
         }
     }
 
-    private static void button(Canvas canvas, int x, int y, String label, int mouseX, int mouseY) {
+    private static void button(Canvas canvas, int left, int top, int x, int y, String label, int mouseX, int mouseY) {
         Panels.button(canvas, x, y, 12, 12, inside(mouseX, mouseY, x, y, 12, 12), false);
         Component text = Component.literal(label);
         canvas.text(text, x + (13 - canvas.textWidth(text)) / 2, y + 2, canvas.color(Color.TEXT));
@@ -216,46 +226,55 @@ public final class SettingsPanel implements SidePanel.Content {
         return px >= x && px < x + w && py >= y && py < y + h;
     }
 
-    @Override
-    public boolean click(double x, double y, MouseKey key) {
-        if (y < TABS) {
-            int left = 2;
-            for (Page tab : pages) {
-                left += tabWidth(tab);
-                if (x < left) {
-                    page = tab;
-                    break;
+    /** A click at a point relative to the panel; true if a tab or a control took it. */
+    boolean click(double x, double y, MouseKey key) {
+        if (y >= TABS_TOP && y < TABS_TOP + TABS_HEIGHT && x >= 8 && x < width - 8) {
+            if (key == MouseKey.LEFT) {
+                for (int i = 0; i < pages.size(); i++) {
+                    if (x < tabLeft(i + 1)) {
+                        show(pages.get(i));
+                        break;
+                    }
                 }
             }
             return true;
         }
-        if (page == Page.SIDES) {
-            return sides.click(x - sidesLeft(), y - TABS, key);
-        }
-        if (key != MouseKey.LEFT || y < TABS + 3) {
+        if (page == Page.MACHINE || x < 0 || x >= width || y < TOP) {
             return false;
         }
-        int row = (int) (y - TABS - 3) / ROW;
-        if (page == Page.SETTINGS) {
-            if (row < toggles.size()) {
-                send.accept(toggles.get(row).button);
-            }
-            return true;
+        if (page == Page.SIDES) {
+            double sx = x - sidesLeft();
+            double sy = y - TOP;
+            return sx >= 0 && sx < sides.width() && sy < sides.height() && sides.click(sx, sy, key);
         }
-        if (row < 3) {
-            if (x >= WIDTH - 34 && x < WIDTH - 21) {
-                send.accept(MachineMenu.BUTTON_OFFSET + row * 2);
-            } else if (x >= WIDTH - 19) {
-                send.accept(MachineMenu.BUTTON_OFFSET + row * 2 + 1);
+        if (key != MouseKey.LEFT) {
+            return false;
+        }
+        int row = (int) (y - TOP) / ROW;
+        double cx = x - column();
+        if ((y - TOP) % ROW >= 12) {
+            return false;
+        }
+        if (page == Page.SETTINGS) {
+            if (row < toggles.size() && cx >= COLUMN - SWITCH_WIDTH && cx < COLUMN) {
+                send.accept(toggles.get(row).button);
+                return true;
             }
-        } else if (row == 3 && x >= WIDTH - 19) {
+            return false;
+        }
+        if (row < 3 && cx >= COLUMN - 54 && cx < COLUMN - 42) {
+            send.accept(MachineMenu.BUTTON_OFFSET + row * 2);
+        } else if (row < 3 && cx >= COLUMN - 12 && cx < COLUMN) {
+            send.accept(MachineMenu.BUTTON_OFFSET + row * 2 + 1);
+        } else if (row == 3 && cx >= COLUMN - 12 && cx < COLUMN) {
             send.accept(MachineMenu.BUTTON_OFFSET_RESET);
+        } else {
+            return false;
         }
         return true;
     }
 
-    @Override
-    public List<Component> tooltip(int x, int y) {
-        return page == Page.SIDES && y >= TABS ? sides.tooltip(x - sidesLeft(), y - TABS) : List.of();
+    List<Component> tooltip(int x, int y) {
+        return page == Page.SIDES ? sides.tooltip(x - sidesLeft(), y - TOP) : List.of();
     }
 }

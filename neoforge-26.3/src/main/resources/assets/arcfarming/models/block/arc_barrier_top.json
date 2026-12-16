@@ -1,0 +1,44 @@
+{
+  "textures": {
+    "ribbon": {
+      "sprite": "arcfarming:block/arc_barrier_top",
+      "force_translucent": true
+    },
+    "particle": "arcfarming:block/arc_barrier_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        7.9
+      ],
+      "to": [
+        16,
+        16,
+        8.1
+      ],
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#ribbon"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#ribbon"
+        }
+      }
+    }
+  ]
+}

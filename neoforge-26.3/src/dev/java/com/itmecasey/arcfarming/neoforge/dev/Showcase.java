@@ -7,7 +7,6 @@ import com.itmecasey.arcfarming.block.FencePostBlockEntity;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.arcfarming.client.MachineScreen;
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
-import com.itmecasey.barelycore.api.client.widget.SidePanel;
 import com.itmecasey.barelycore.api.compat.BarelyCoreFluidStack;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import java.io.IOException;
@@ -141,9 +140,9 @@ public final class Showcase {
                     Menus.MACHINE.open(player, machine.getDisplayName(), c, (id, inventory, opener) -> machine.createMenu(id, inventory, opener));
                 }
             });
-        } else if (phase == 100 && shot.screen() >= 2 && minecraft.gui.screen() != null) {
+        } else if (phase == 100 && shot.screen() >= 2) {
             if (minecraft.gui.screen() instanceof MachineScreen screen) {
-                screen.settingsPanel().showTab(shot.screen() - 2);
+                screen.showTab(new String[] {"SIDES", "AREA", "SETTINGS"}[shot.screen() - 2]);
             }
             for (var child : minecraft.gui.screen().children()) {
                 if (child instanceof SidePanel panel) {

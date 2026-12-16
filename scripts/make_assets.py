@@ -288,32 +288,39 @@ def models():
 
 
 def ribbon():
-    """Thin vertical ribbons of light that flow upward, on a plane through the middle of the barrier block."""
+    """One wide ribbon of light, two blocks tall in all, flowing sideways. Each barrier cell draws its half of it."""
     import math
     size, frames = 32, 32
-    img = Image.new("RGBA", (size, size * frames))
-    strands = ((4, 1.6, 0.00, 1), (12, 2.2, 0.31, 2), (20, 1.8, 0.62, 1), (28, 2.0, 0.83, 2))
+    halves = {"top": Image.new("RGBA", (size, size * frames)), "bottom": Image.new("RGBA", (size, size * frames))}
     for f in range(frames):
         t = f / frames
-        for base, sway, phase, speed in strands:
-            for y in range(size):
-                wave = 2 * math.pi * (y / size + speed * t + phase)
-                x = base + sway * math.sin(wave)
-                shine = 0.55 + 0.45 * math.sin(wave + 1.3)
-                for dx in (-1, 0, 1, 2):
-                    d = abs(dx - 0.5 - (x - math.floor(x) - 0.5))
-                    a_ = int(max(0, 1 - d / 1.6) * (70 + 150 * shine))
-                    if a_ > 8:
-                        px = (int(math.floor(x)) + dx) % size
-                        img.putpixel((px, f * size + y), (int(90 + 140 * shine), 235, 255, a_))
-    img.save(ASSETS / "textures/block/arc_barrier.png")
-    write(ASSETS / "textures/block/arc_barrier.png.mcmeta", {"animation": {"frametime": 2, "interpolate": True}})
-    face = {"uv": [0, 0, 16, 16], "texture": "#ribbon"}
-    write(ASSETS / "models/block/arc_barrier.json", {
-        "textures": {"ribbon": {"sprite": f"{MOD}:block/arc_barrier", "force_translucent": True}, "particle": f"{MOD}:block/arc_barrier"},
-        "elements": [{"from": [0, 0, 7.9], "to": [16, 16, 8.1], "light_emission": 15, "faces": {"north": face, "south": face}}]})
-    write(ASSETS / "blockstates/arc_barrier.json", {"variants": {
-        "axis=x": {"model": f"{MOD}:block/arc_barrier"}, "axis=z": {"model": f"{MOD}:block/arc_barrier", "y": 90}}})
+        for x in range(size):
+            wave = 2 * math.pi * (x / size - t)
+            middle = size + 7 * math.sin(wave)
+            half = 8 + 2.5 * math.sin(wave + 1.9)
+            for y in range(size * 2):
+                d = abs(y + 0.5 - middle) / half
+                if d >= 1:
+                    continue
+                edge = d ** 6
+                shine = 0.5 + 0.5 * math.sin(wave + 0.9 + y * 0.22)
+                alpha = int(58 + 55 * shine + 120 * edge * (1 - max(0, d - 0.9) * 9))
+                color = (int(60 + 150 * max(edge, shine * 0.5)), 230, 255, max(0, min(230, alpha)))
+                part = "top" if y < size else "bottom"
+                halves[part].putpixel((x, f * size + y % size), color)
+    for part, img in halves.items():
+        name = "arc_barrier" if part == "bottom" else "arc_barrier_top"
+        img.save(ASSETS / f"textures/block/{name}.png")
+        write(ASSETS / f"textures/block/{name}.png.mcmeta", {"animation": {"frametime": 2, "interpolate": True}})
+        face = {"uv": [0, 0, 16, 16], "texture": "#ribbon"}
+        write(ASSETS / f"models/block/{name}.json", {
+            "textures": {"ribbon": {"sprite": f"{MOD}:block/{name}", "force_translucent": True}, "particle": f"{MOD}:block/{name}"},
+            "elements": [{"from": [0, 0, 7.9], "to": [16, 16, 8.1], "light_emission": 15, "faces": {"north": face, "south": face}}]})
+    variants = {}
+    for axis, turn in (("x", {}), ("z", {"y": 90})):
+        variants[f"axis={axis},top=false"] = {"model": f"{MOD}:block/arc_barrier", **turn}
+        variants[f"axis={axis},top=true"] = {"model": f"{MOD}:block/arc_barrier_top", **turn}
+    write(ASSETS / "blockstates/arc_barrier.json", {"variants": variants})
 
 
 K = (24, 26, 33, 255)
@@ -441,7 +448,7 @@ def lang():
     out = {f"block.{MOD}.{k}": v for k, v in NAMES.items()} | {f"item.{MOD}.{k}": v for k, v in ITEMS.items()}
     out |= {f"book.{MOD}.page.{i + 1}": p for i, p in enumerate(PAGES)}
     out |= {
-        "gui.arcfarming.mute": "Mute", "gui.arcfarming.effects": "Effects", "gui.arcfarming.tab.sides": "Side Config", "gui.arcfarming.tab.area": "Area", "gui.arcfarming.tab.settings": "Settings",
+        "gui.arcfarming.mute": "Mute", "gui.arcfarming.effects": "Effects", "gui.arcfarming.tab.machine": "Machine", "gui.arcfarming.tab.sides": "Side Config", "gui.arcfarming.tab.area": "Area", "gui.arcfarming.tab.settings": "Settings",
         "gui.arcfarming.area.reset": "Reset",
         "message.arcfarming.fence_on": "Fence on", "message.arcfarming.fence_off": "Fence off",
         "itemGroup.arcfarming": "Arc Farming", "gui.arcfarming.energy": "Energy", "gui.arcfarming.fluid": "Tank",

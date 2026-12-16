@@ -27,8 +27,9 @@ import net.minecraft.world.item.ItemStack;
 /** The screen of every machine: its storage, three chip slots, and the settings its side panel changes. */
 public class MachineMenu extends AbstractContainerMenu {
     public static final int BAR_COLUMN = 18;
-    public static final int STORAGE_Y = 36;
-    public static final int INVENTORY_Y = 112;
+    public static final int STORAGE_Y = 52;
+    public static final int INVENTORY_Y = 128;
+    public static final int HEIGHT = 210;
     /** The upgrade strip starts at the panel's top; Core's layout puts it this far down on its own. */
     public static final int STRIP_LIFT = UpgradeStripLayout.Y;
 
@@ -50,6 +51,8 @@ public class MachineMenu extends AbstractContainerMenu {
 
     public final Kind kind;
     public final BlockPos pos;
+    /** Client side: false while a settings tab covers the storage and the player's inventory. */
+    public boolean itemsShown = true;
     private final Container machine;
     private final ContainerData data;
 
@@ -81,7 +84,15 @@ public class MachineMenu extends AbstractContainerMenu {
         for (int i = 0; i < MachineBlockEntity.CHIPS; i++) {
             addSlot(slot(kind.slots + i, strip.slot(i).x() + 1, strip.slot(i).y() + 1 - STRIP_LIFT));
         }
-        addStandardInventorySlots(inventory, 8 + (width(kind) - 176) / 2, INVENTORY_Y);
+        int playerLeft = 8 + (width(kind) - 176) / 2;
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 9; column++) {
+                addSlot(playerSlot(inventory, 9 + row * 9 + column, playerLeft + column * 18, INVENTORY_Y + row * 18));
+            }
+        }
+        for (int column = 0; column < 9; column++) {
+            addSlot(playerSlot(inventory, column, playerLeft + column * 18, INVENTORY_Y + 58));
+        }
         addDataSlots(data);
     }
 
@@ -107,8 +118,22 @@ public class MachineMenu extends AbstractContainerMenu {
         return inventory.player.level().getBlockState(pos).getBlock() instanceof MachineBlock block ? block.kind() : Kind.HARVESTER;
     }
 
+    private Slot playerSlot(Inventory inventory, int index, int x, int y) {
+        return new Slot(inventory, index, x, y) {
+            @Override
+            public boolean isActive() {
+                return itemsShown;
+            }
+        };
+    }
+
     private Slot slot(int index, int x, int y) {
         return new Slot(machine, index, x, y) {
+            @Override
+            public boolean isActive() {
+                return itemsShown || index >= kind.slots;
+            }
+
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return MachineBlockEntity.fits(kind, index, stack);

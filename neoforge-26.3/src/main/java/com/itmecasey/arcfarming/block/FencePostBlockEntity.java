@@ -134,7 +134,7 @@ public class FencePostBlockEntity extends BlockEntity {
             BlockState there = level.getBlockState(at);
             if (there.isAir()) {
                 Direction.Axis axis = at.getX() == worldPosition.getX() ? Direction.Axis.Z : Direction.Axis.X;
-                level.setBlock(at, ModContent.BARRIER.defaultBlockState().setValue(BarrierBlock.AXIS, axis), 3);
+                level.setBlock(at, ModContent.BARRIER.defaultBlockState().setValue(BarrierBlock.AXIS, axis).setValue(BarrierBlock.TOP, at.getY() > worldPosition.getY()), 3);
                 placed.add(at);
             } else if (there.is(ModContent.BARRIER)) {
                 placed.add(at);
