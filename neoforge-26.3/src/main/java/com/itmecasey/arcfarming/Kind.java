@@ -9,7 +9,7 @@ public enum Kind {
     RANCHER("rancher", Area.RANCH, 18, 150_000, 80, 8_000),
     BREEDER("breeder", Area.PEN, 18, 80_000, 50, 0),
     SEPARATOR("mob_separator", Area.PEN, 0, 50_000, 30, 0),
-    PYLON("hydro_pylon", Area.PYLON, 2, 60_000, 20, 16_000),
+    PYLON("hydro_pylon", Area.PYLON, 3, 60_000, 20, 16_000),
     REACTOR("bio_reactor", Area.NONE, 18, 250_000, 40, 12_000),
     DOCK("drone_dock", Area.FIELD, 9, 40_000, 15, 0);
 

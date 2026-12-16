@@ -77,7 +77,13 @@ public class MachineMenu extends AbstractContainerMenu {
         // a short grid sits in the middle of the height the bars take
         int top = STORAGE_Y + (rows(kind) - (kind.slots + columns - 1) / columns) * 9;
         for (int i = 0; i < kind.slots; i++) {
-            addSlot(slot(i, left + (i % columns) * 18, top + (i / columns) * 18));
+            if (kind == Kind.PYLON) {
+                // bucket in with the empty one below it, fertilizer a slot's width to the right
+                addSlot(slot(i, left + (i == MachineBlockEntity.PYLON_PELLETS ? 36 : 0),
+                        STORAGE_Y + (i == MachineBlockEntity.PYLON_BUCKETS ? 36 : 0)));
+            } else {
+                addSlot(slot(i, left + (i % columns) * 18, top + (i / columns) * 18));
+            }
         }
         UpgradeStripLayout strip = strip(kind);
         for (int i = 0; i < MachineBlockEntity.CHIPS; i++) {

@@ -274,11 +274,13 @@ public final class Fields {
     }
 
     public static void pylon(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
-        for (int i = 0; i < m.kind.slots; i++) {
-            if (m.getItem(i).is(Items.WATER_BUCKET) && m.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 1000), true) == 1000) {
-                m.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 1000), false);
-                m.setItem(i, new ItemStack(Items.BUCKET));
-            }
+        ItemStack out = m.getItem(MachineBlockEntity.PYLON_BUCKETS);
+        boolean room = out.isEmpty() || out.is(Items.BUCKET) && out.getCount() < out.getMaxStackSize();
+        if (room && m.getItem(MachineBlockEntity.PYLON_WATER).is(Items.WATER_BUCKET)
+                && m.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 1000), true) == 1000) {
+            m.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 1000), false);
+            m.setItem(MachineBlockEntity.PYLON_WATER, ItemStack.EMPTY);
+            m.setItem(MachineBlockEntity.PYLON_BUCKETS, new ItemStack(Items.BUCKET, out.getCount() + 1));
         }
         boolean on = m.tank().getStack(0).amount() > 0 && m.pay(m.cost());
         m.running = on;

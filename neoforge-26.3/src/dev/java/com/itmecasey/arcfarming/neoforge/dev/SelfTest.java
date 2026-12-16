@@ -172,6 +172,12 @@ public final class SelfTest {
         level.setBlock(AT.offset(0, 0, 2), Blocks.SHORT_GRASS.defaultBlockState(), 2);
         MachineBlockEntity pylon = place(level, AT, Kind.PYLON);
         check("pylon takes water", pylon.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 2000), false) == 2000);
+        pylon.tank().extract(0, 2000, false);
+        pylon.setItem(0, new ItemStack(Items.WATER_BUCKET));
+        Fields.pylon(level, AT, pylon);
+        check("the bucket empties into the tank and moves down", pylon.tank().getStack(0).amount() >= 995 && pylon.getItem(0).isEmpty() && pylon.getItem(2).is(Items.BUCKET));
+        pylon.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 2000), false);
+        check("pylon slots take only their own items", !pylon.canPlaceItem(0, new ItemStack(Items.DIRT)) && !pylon.canPlaceItem(1, new ItemStack(Items.WATER_BUCKET)) && !pylon.canPlaceItem(2, new ItemStack(Items.BUCKET)));
         check("pylon refuses lava", pylon.tank().insert(new BarelyCoreFluidStack(Fluids.LAVA, 1000), true) == 0);
         Fields.water(level, AT, pylon, 16);
         check("pylon hydrates farmland", level.getBlockState(dry).getValue(FarmlandBlock.MOISTURE) == 7);

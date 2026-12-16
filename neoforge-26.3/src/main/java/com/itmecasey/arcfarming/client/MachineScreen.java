@@ -3,6 +3,8 @@ package com.itmecasey.arcfarming.client;
 import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.Rules;
 import com.itmecasey.arcfarming.block.MachineBlock;
+import com.itmecasey.arcfarming.block.MachineBlockEntity;
+import com.itmecasey.barelycore.api.gui.Glyph;
 import com.itmecasey.arcfarming.menu.MachineMenu;
 import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.screen.CoreContainerScreen;
@@ -105,6 +107,13 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
     @Override
     protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
         super.drawBackground(canvas, mouseX, mouseY, partialTick);
+        if (menu.kind == Kind.PYLON) {
+            ghost(canvas, MachineBlockEntity.PYLON_WATER, item("minecraft", "water_bucket"));
+            ghost(canvas, MachineBlockEntity.PYLON_PELLETS, item("arcfarming", "fertilizer_pellet"));
+            ghost(canvas, MachineBlockEntity.PYLON_BUCKETS, item("minecraft", "bucket"));
+            Slot in = menu.slots.get(MachineBlockEntity.PYLON_WATER);
+            canvas.glyphIn(Glyph.ARROW_DOWN, panelLeft() + in.x, panelTop() + in.y + 18, 16, 16, canvas.color(Color.TEXT_MUTED));
+        }
         Component line = switch (menu.kind) {
             case REACTOR -> Component.translatable(menu.fuelMode() ? "gui.arcfarming.mode.fuel" : "gui.arcfarming.mode.fe");
             case BREEDER -> Component.translatable("gui.arcfarming.cap", menu.penCap());
@@ -113,6 +122,19 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
         // on the Inventory label's row, against the right edge
         int lineX = panelLeft() + MachineMenu.WIDTH - 8 - canvas.textWidth(line);
         canvas.text(line, lineX, panelTop() + MachineMenu.inventoryY(menu.kind) - 11, canvas.color(Color.TEXT_MUTED));
+    }
+
+    /** The item an empty slot takes, washed out. */
+    private void ghost(Canvas canvas, int index, ItemStack stack) {
+        Slot slot = menu.slots.get(index);
+        if (slot.hasItem()) {
+            return;
+        }
+        int x = panelLeft() + slot.x;
+        int y = panelTop() + slot.y;
+        canvas.fakeItem(stack, x, y);
+        canvas.nextLayer();
+        canvas.fill(x, y, x + 16, y + 16, canvas.color(Color.PANEL) & 0xFFFFFF | 0xB0000000);
     }
 
     @Override

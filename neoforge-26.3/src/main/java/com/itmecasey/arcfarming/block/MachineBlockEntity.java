@@ -55,6 +55,10 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
     public static final int MAX_OFFSET_Y = 8;
 
     public static final int CHIPS = 3;
+    /** The Hydration Station's slots. */
+    public static final int PYLON_WATER = 0;
+    public static final int PYLON_PELLETS = 1;
+    public static final int PYLON_BUCKETS = 2;
     public static final List<String> ACCEPTED = List.of("range", "speed", "fortune", "replant", "magnet");
 
     public final Kind kind;
@@ -210,7 +214,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
                 continue;
             }
             for (int i = 0; out && i < kind.slots; i++) {
-                if (!items.get(i).isEmpty()) {
+                if (!items.get(i).isEmpty() && exportable(i)) {
                     items.set(i, other.insert(items.get(i).copy(), false));
                 }
             }
@@ -238,12 +242,17 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
 
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-        return slot < kind.slots && takesIn(Resource.ITEMS, side);
+        return slot < kind.slots && fits(kind, slot, stack) && takesIn(Resource.ITEMS, side);
     }
 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return slot < kind.slots && givesOut(Resource.ITEMS, side);
+        return slot < kind.slots && exportable(slot) && givesOut(Resource.ITEMS, side);
+    }
+
+    /** The Hydration Station only hands back its empty buckets. */
+    private boolean exportable(int slot) {
+        return kind != Kind.PYLON || slot == PYLON_BUCKETS;
     }
 
     @Nullable
@@ -301,7 +310,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
                     int n = Math.min(left.getCount(), in.getMaxStackSize() - in.getCount());
                     in.grow(n);
                     left.shrink(n);
-                } else if (pass == 1 && in.isEmpty()) {
+                } else if (pass == 1 && in.isEmpty() && fits(kind, i, left)) {
                     items.set(i, left.split(left.getMaxStackSize()));
                 }
             }
@@ -399,12 +408,16 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
         if (slot >= kind.slots) {
             return stack.getItem() instanceof UpgradeChipItem chip && ACCEPTED.contains(chip.augment());
         }
+        if (kind == Kind.PYLON) {
+            return slot == PYLON_WATER ? stack.is(net.minecraft.world.item.Items.WATER_BUCKET)
+                    : slot == PYLON_PELLETS && stack.is(ModContent.PELLET);
+        }
         return true;
     }
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot < kind.slots;
+        return slot < kind.slots && fits(kind, slot, stack);
     }
 
     /** Contents and chips drop through the container; a dock also takes its drone with it. */
@@ -423,6 +436,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
     protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
         ContainerHelper.saveAllItems(out, items);
+        out.putInt("slots", kind.slots);
         battery.save(out, "energy");
         if (tank != null) {
             tank.save(out, "tank");
@@ -464,6 +478,14 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
         super.loadAdditional(input);
         items = NonNullList.withSize(kind.slots + CHIPS, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, items);
+        // a Hydration Station saved with two slots had its chips where the bucket output is now
+        int saved = input.getIntOr("slots", kind == Kind.PYLON ? 2 : kind.slots);
+        if (saved < kind.slots) {
+            for (int i = CHIPS - 1; i >= 0; i--) {
+                items.set(kind.slots + i, items.get(saved + i));
+                items.set(saved + i, ItemStack.EMPTY);
+            }
+        }
         battery.load(input, "energy");
         if (tank != null) {
             tank.load(input, "tank");
