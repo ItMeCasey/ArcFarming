@@ -27,9 +27,9 @@ import net.minecraft.world.item.ItemStack;
 /** The screen of every machine: its storage, three chip slots, and the settings its side panel changes. */
 public class MachineMenu extends AbstractContainerMenu {
     public static final int BAR_COLUMN = 18;
-    public static final int STORAGE_Y = 52;
-    public static final int INVENTORY_Y = 128;
-    public static final int HEIGHT = 210;
+    public static final int STORAGE_Y = 36;
+    public static final int INVENTORY_Y = 112;
+    public static final int HEIGHT = 194;
     /** The upgrade strip starts at the panel's top; Core's layout puts it this far down on its own. */
     public static final int STRIP_LIFT = UpgradeStripLayout.Y;
 
@@ -51,8 +51,6 @@ public class MachineMenu extends AbstractContainerMenu {
 
     public final Kind kind;
     public final BlockPos pos;
-    /** Client side: false while a settings tab covers the storage and the player's inventory. */
-    public boolean itemsShown = true;
     private final Container machine;
     private final ContainerData data;
 
@@ -119,20 +117,11 @@ public class MachineMenu extends AbstractContainerMenu {
     }
 
     private Slot playerSlot(Inventory inventory, int index, int x, int y) {
-        return new Slot(inventory, index, x, y) {
-            @Override
-            public boolean isActive() {
-                return itemsShown;
-            }
-        };
+        return new Slot(inventory, index, x, y);
     }
 
     private Slot slot(int index, int x, int y) {
         return new Slot(machine, index, x, y) {
-            @Override
-            public boolean isActive() {
-                return itemsShown || index >= kind.slots;
-            }
 
             @Override
             public boolean mayPlace(ItemStack stack) {
