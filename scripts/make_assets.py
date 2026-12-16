@@ -296,14 +296,15 @@ def ribbon():
         t = f / frames
         for x in range(size):
             wave = 2 * math.pi * (x / size - t)
-            middle = size + 7 * math.sin(wave)
-            half = 8 + 2.5 * math.sin(wave + 1.9)
+            middle = size
+            half = 7
             for y in range(size * 2):
                 d = abs(y + 0.5 - middle) / half
                 if d >= 1:
                     continue
                 edge = d ** 6
-                shine = 0.5 + 0.5 * math.sin(wave + 0.9 + y * 0.22)
+                # streaks of light drifting along the band
+                shine = 0.5 + 0.35 * math.sin(wave + y * 0.22) + 0.15 * math.sin(2 * wave - y * 0.31)
                 alpha = int(58 + 55 * shine + 120 * edge * (1 - max(0, d - 0.9) * 9))
                 color = (int(60 + 150 * max(edge, shine * 0.5)), 230, 255, max(0, min(230, alpha)))
                 part = "top" if y < size else "bottom"
