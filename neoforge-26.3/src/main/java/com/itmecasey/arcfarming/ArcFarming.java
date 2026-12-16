@@ -30,7 +30,7 @@ public final class ArcFarming {
 
     public static void init() {
         FarmConfig.register();
-        bioFuel = BarelyCoreFluids.registerWithoutBucket(ModInfo.ID, "bio_fuel", 0xFF5FD35A);
+        bioFuel = BarelyCoreFluids.registerWithoutBucket(ModInfo.ID, "bio_fuel", 0x5FD35A);
         register(Registries.SOUND_EVENT, Names.SOUNDS, name -> ModContent.sounds().get(name));
         register(Registries.BLOCK, Names.BLOCKS, name -> ModContent.blocks().get(name));
         register(Registries.ITEM, Names.ITEMS, name -> ModContent.items().get(name));
