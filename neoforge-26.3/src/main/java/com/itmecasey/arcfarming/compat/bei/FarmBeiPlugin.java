@@ -33,7 +33,7 @@ public class FarmBeiPlugin implements IBeiPlugin {
                 .painter((g, recipe, mouseX, mouseY) -> paintProcess(g, recipe))
                 .build();
         registration.register(reactor);
-        info = RecipeCategory.builder(ModContent.id("info"))
+        info = RecipeCategory.builder(com.itmecasey.arcfarming.Ids.of("info"))
                 .title(Component.translatable("itemGroup.arcfarming"))
                 .station(new ItemStack(ModContent.BOOK))
                 .size(150, 80)

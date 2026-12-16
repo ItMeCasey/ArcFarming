@@ -41,10 +41,10 @@ public final class ViewerData {
         ItemStack empty = new ItemStack(ModContent.EMPTY_CANISTER);
         ItemStack full = new ItemStack(ModContent.CANISTER);
         return List.of(
-                new Page(ModContent.id("bio_reactor/power"), List.of(organic), new ItemStack(station()), fe(Reactor.FE_PER_ITEM)),
-                new Page(ModContent.id("bio_reactor/fuel"), List.of(organic, List.of(empty)), full,
+                new Page(com.itmecasey.arcfarming.Ids.of("bio_reactor/power"), List.of(organic), new ItemStack(station()), fe(Reactor.FE_PER_ITEM)),
+                new Page(com.itmecasey.arcfarming.Ids.of("bio_reactor/fuel"), List.of(organic, List.of(empty)), full,
                         Component.translatable("gui.arcfarming.reactor.items", 1000 / Reactor.MB_PER_ITEM)),
-                new Page(ModContent.id("bio_reactor/canister"), List.of(List.of(full)), empty, fe(Reactor.FE_PER_CANISTER)));
+                new Page(com.itmecasey.arcfarming.Ids.of("bio_reactor/canister"), List.of(List.of(full)), empty, fe(Reactor.FE_PER_CANISTER)));
     }
 
     private static Component fe(int amount) {

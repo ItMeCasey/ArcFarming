@@ -50,7 +50,7 @@ public class FarmJadePlugin implements IWailaPlugin {
 
         @Override
         public Identifier getUid() {
-            return ModContent.id("machine_data");
+            return com.itmecasey.arcfarming.Ids.of("machine_data");
         }
     }
 
@@ -65,7 +65,7 @@ public class FarmJadePlugin implements IWailaPlugin {
 
         @Override
         public Identifier getUid() {
-            return ModContent.id("machine");
+            return com.itmecasey.arcfarming.Ids.of("machine");
         }
     }
 }

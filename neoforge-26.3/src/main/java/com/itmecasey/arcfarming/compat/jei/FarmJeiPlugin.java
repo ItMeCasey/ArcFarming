@@ -38,7 +38,7 @@ public class FarmJeiPlugin implements IModPlugin {
 
     @Override
     public Identifier getPluginUid() {
-        return ModContent.id("jei");
+        return com.itmecasey.arcfarming.Ids.of("jei");
     }
 
     @Override
