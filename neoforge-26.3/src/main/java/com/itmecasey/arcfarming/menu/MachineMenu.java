@@ -3,6 +3,7 @@ package com.itmecasey.arcfarming.menu;
 import com.itmecasey.arcfarming.FarmConfig;
 import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.Menus;
+import com.itmecasey.arcfarming.Resource;
 import com.itmecasey.arcfarming.block.MachineBlock;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.barelycore.api.gui.FaceState;
@@ -39,13 +40,12 @@ public class MachineMenu extends AbstractContainerMenu {
     public static final int BUTTON_EFFECTS = 5;
     public static final int BUTTON_AUTO_IMPORT = 6;
     public static final int BUTTON_AUTO_EXPORT = 7;
-    public static final int BUTTON_ALL_OFF = 8;
-    public static final int BUTTON_COPY = 9;
-    public static final int BUTTON_RESET = 10;
+    /** All off, copy and reset, three buttons for each resource. */
+    public static final int BUTTON_BULK = 60;
     /** Six buttons: x down, x up, y down, y up, z down, z up. */
     public static final int BUTTON_OFFSET = 11;
     public static final int BUTTON_OFFSET_RESET = 17;
-    /** Six faces forward from here, then six backward. */
+    /** Twelve buttons for each resource: six faces forward, then six backward. */
     public static final int BUTTON_FACE = 20;
 
     public final Kind kind;
@@ -59,7 +59,7 @@ public class MachineMenu extends AbstractContainerMenu {
     }
 
     private MachineMenu(int id, Inventory inventory, Kind kind, BlockPos pos) {
-        this(id, inventory, kind, pos, new SimpleContainer(kind.slots + MachineBlockEntity.CHIPS), new SimpleContainerData(12));
+        this(id, inventory, kind, pos, new SimpleContainer(kind.slots + MachineBlockEntity.CHIPS), new SimpleContainerData(14));
     }
 
     public MachineMenu(int id, Inventory inventory, MachineBlockEntity machine, ContainerData data) {
@@ -177,8 +177,10 @@ public class MachineMenu extends AbstractContainerMenu {
         };
     }
 
-    public FaceState state(Direction side) {
-        return MachineBlockEntity.FACE_STATES[data.get(7) >> side.get3DDataValue() * 2 & 3];
+    public FaceState state(Resource resource, Direction side) {
+        int[] slots = {7, 12, 13};
+        FaceState[] states = resource.states(kind);
+        return states[(data.get(slots[resource.ordinal()]) >> side.get3DDataValue() * 2 & 3) % states.length];
     }
 
     @Override
@@ -186,12 +188,26 @@ public class MachineMenu extends AbstractContainerMenu {
         if (!(machine instanceof MachineBlockEntity be)) {
             return false;
         }
-        if (id >= BUTTON_FACE && id < BUTTON_FACE + 12) {
-            int index = id - BUTTON_FACE;
-            Direction front = be.getBlockState().getValue(MachineBlock.FACING);
-            Direction side = direction(FaceLabel.values()[index % 6], front);
-            int now = be.sides >> side.get3DDataValue() * 2 & 3;
-            be.setFace(side, now + (index < 6 ? 1 : 3));
+        int resources = Resource.values().length;
+        if (id >= BUTTON_FACE && id < BUTTON_FACE + 12 * resources) {
+            Resource resource = Resource.values()[(id - BUTTON_FACE) / 12];
+            int index = (id - BUTTON_FACE) % 12;
+            Direction side = direction(FaceLabel.values()[index % 6], be.getBlockState().getValue(MachineBlock.FACING));
+            int now = be.sides[resource.ordinal()] >> side.get3DDataValue() * 2 & 3;
+            be.setFace(resource, side, now + (index < 6 ? 1 : -1));
+            be.sync();
+            return true;
+        }
+        if (id >= BUTTON_BULK && id < BUTTON_BULK + 3 * resources) {
+            Resource resource = Resource.values()[(id - BUTTON_BULK) / 3];
+            int value = switch ((id - BUTTON_BULK) % 3) {
+                case 0 -> resource.states(kind).length - 1;
+                case 1 -> be.sides[resource.ordinal()] >> Direction.UP.get3DDataValue() * 2 & 3;
+                default -> 0;
+            };
+            for (Direction side : Direction.values()) {
+                be.setFace(resource, side, value);
+            }
             be.sync();
             return true;
         }
@@ -216,22 +232,6 @@ public class MachineMenu extends AbstractContainerMenu {
             case BUTTON_EFFECTS -> be.effects = !be.effects;
             case BUTTON_AUTO_IMPORT -> be.autoImport = !be.autoImport;
             case BUTTON_AUTO_EXPORT -> be.autoExport = !be.autoExport;
-            case BUTTON_ALL_OFF -> {
-                for (Direction side : Direction.values()) {
-                    be.setFace(side, 3);
-                }
-            }
-            case BUTTON_COPY -> {
-                int top = be.sides >> Direction.UP.get3DDataValue() * 2 & 3;
-                for (Direction side : Direction.values()) {
-                    be.setFace(side, top);
-                }
-            }
-            case BUTTON_RESET -> {
-                for (Direction side : Direction.values()) {
-                    be.setFace(side, 0);
-                }
-            }
             case BUTTON_OFFSET_RESET -> {
                 be.offsetX = 0;
                 be.offsetY = 0;

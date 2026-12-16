@@ -5,6 +5,7 @@ import com.itmecasey.arcfarming.Menus;
 import com.itmecasey.arcfarming.ModContent;
 import com.itmecasey.arcfarming.block.FencePostBlockEntity;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
+import com.itmecasey.arcfarming.client.MachineScreen;
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.barelycore.api.client.widget.SidePanel;
 import com.itmecasey.barelycore.api.compat.BarelyCoreFluidStack;
@@ -105,7 +106,7 @@ public final class Showcase {
             new Shot(2, 0.5, 2.6, -1.0, 58, 0), new Shot(0, 0.5, 4.5, -6.5, 32, 0), new Shot(5, 0.5, 1.4, -1.9, 22, 0),
             new Shot(9, -3.5, 2.6, -9.5, 18, 0), new Shot(8, 4.5, 4.0, -5.5, 30, 0),
             new Shot(2, 0.5, 1.0, -2.5, 20, 1), new Shot(2, 0.5, 1.0, -2.5, 20, 2), new Shot(4, 0.5, 1.0, -2.5, 20, 1),
-            new Shot(3, 0.5, 1.0, -2.5, 20, 2)};
+            new Shot(3, 0.5, 1.0, -2.5, 20, 3), new Shot(3, 0.5, 1.0, -2.5, 20, 4)};
 
     private static void shots(Minecraft minecraft) {
         int step = 140;
@@ -140,7 +141,10 @@ public final class Showcase {
                     Menus.MACHINE.open(player, machine.getDisplayName(), c, (id, inventory, opener) -> machine.createMenu(id, inventory, opener));
                 }
             });
-        } else if (phase == 100 && shot.screen() == 2 && minecraft.gui.screen() != null) {
+        } else if (phase == 100 && shot.screen() >= 2 && minecraft.gui.screen() != null) {
+            if (minecraft.gui.screen() instanceof MachineScreen screen) {
+                screen.settingsPanel().showTab(shot.screen() - 2);
+            }
             for (var child : minecraft.gui.screen().children()) {
                 if (child instanceof SidePanel panel) {
                     panel.setOpen(true);

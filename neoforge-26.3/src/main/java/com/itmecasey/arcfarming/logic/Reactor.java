@@ -113,7 +113,7 @@ public final class Reactor {
                 return;
             }
             BarelyCoreEnergyStorage target = BarelyCoreTransfers.energy(level, pos.relative(side), side.getOpposite());
-            if (target != null && m.givesOut(side)) {
+            if (target != null && m.givesOut(com.itmecasey.arcfarming.Resource.ENERGY, side)) {
                 int taken = target.insert(offered, false);
                 m.battery().set(m.energy() - taken);
             }

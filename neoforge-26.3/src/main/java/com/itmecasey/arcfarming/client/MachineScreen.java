@@ -30,6 +30,7 @@ import net.minecraft.world.level.material.Fluid;
 public class MachineScreen extends CoreContainerScreen<MachineMenu> {
     private Gauge energy;
     private Gauge fluid;
+    private SettingsPanel settings;
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, MachineMenu.width(menu.kind), 194);
@@ -74,7 +75,13 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
 
     @Override
     protected SidePanel.Content settings() {
-        return new SettingsPanel(menu, this::sendButton, this::front);
+        settings = new SettingsPanel(menu, this::sendButton, this::front);
+        return settings;
+    }
+
+    /** The settings window's contents, for the showcase's photographs. */
+    public SettingsPanel settingsPanel() {
+        return settings;
     }
 
     private Direction front() {

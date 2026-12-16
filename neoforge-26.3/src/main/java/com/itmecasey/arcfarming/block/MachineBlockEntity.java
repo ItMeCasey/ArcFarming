@@ -5,6 +5,7 @@ import com.itmecasey.arcfarming.ArcFarming;
 import com.itmecasey.arcfarming.FarmConfig;
 import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.ModContent;
+import com.itmecasey.arcfarming.Resource;
 import com.itmecasey.arcfarming.Rules;
 import com.itmecasey.arcfarming.client.FieldOverlay;
 import com.itmecasey.arcfarming.logic.Dock;
@@ -50,8 +51,6 @@ import org.jetbrains.annotations.Nullable;
 
 /** Storage, power, tank and chips of every machine. The work itself is in {@link Logic}. */
 public class MachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
-    /** What a face can do, in the order a click cycles through. */
-    public static final FaceState[] FACE_STATES = {FaceState.BOTH, FaceState.IMPORT, FaceState.EXPORT, FaceState.BLOCKED};
     public static final int MAX_OFFSET = 16;
     public static final int MAX_OFFSET_Y = 8;
 
@@ -78,8 +77,8 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
     public int cursor;
     @Nullable public UUID target;
     private int clientSize = -1;
-    /** Two bits a face, by {@link Direction#get3DDataValue}: an index into {@link #FACE_STATES}. */
-    public int sides;
+    /** For each resource, two bits a face by {@link Direction#get3DDataValue}: an index into {@link Resource#states}. */
+    public final int[] sides = new int[Resource.values().length];
     public boolean autoImport;
     public boolean autoExport;
     public boolean mute;
@@ -103,7 +102,9 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
                 case 3 -> (showGrid ? 1 : 0) | (fuelMode ? 2 : 0) | (running ? 4 : 0);
                 case 4 -> penCap;
                 case 5 -> size();
-                case 7 -> sides;
+                case 7 -> sides[0];
+                case 12 -> sides[1];
+                case 13 -> sides[2];
                 case 8 -> (autoImport ? 1 : 0) | (autoExport ? 2 : 0) | (mute ? 4 : 0) | (effects ? 8 : 0);
                 case 9 -> offsetX + 64;
                 case 10 -> offsetY + 64;
@@ -118,7 +119,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
 
         @Override
         public int getCount() {
-            return 12;
+            return 14;
         }
     };
 
@@ -149,36 +150,38 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
         return battery;
     }
 
-    public FaceState face(Direction side) {
-        return FACE_STATES[sides >> side.get3DDataValue() * 2 & 3];
+    public FaceState face(Resource resource, Direction side) {
+        FaceState[] states = resource.states(kind);
+        return states[(sides[resource.ordinal()] >> side.get3DDataValue() * 2 & 3) % states.length];
     }
 
-    public void setFace(Direction side, int state) {
+    public void setFace(Resource resource, Direction side, int state) {
         int shift = side.get3DDataValue() * 2;
-        sides = sides & ~(3 << shift) | (state & 3) << shift;
+        int index = Math.floorMod(state, resource.states(kind).length);
+        sides[resource.ordinal()] = sides[resource.ordinal()] & ~(3 << shift) | index << shift;
         if (level != null) {
             level.invalidateCapabilities(worldPosition);
         }
         setChanged();
     }
 
-    public boolean takesIn(@Nullable Direction side) {
-        return side == null || face(side) == FaceState.BOTH || face(side) == FaceState.IMPORT;
+    public boolean takesIn(Resource resource, @Nullable Direction side) {
+        return side == null || face(resource, side) == FaceState.BOTH || face(resource, side) == FaceState.IMPORT;
     }
 
-    public boolean givesOut(@Nullable Direction side) {
-        return side == null || face(side) == FaceState.BOTH || face(side) == FaceState.EXPORT;
+    public boolean givesOut(Resource resource, @Nullable Direction side) {
+        return side == null || face(resource, side) == FaceState.BOTH || face(resource, side) == FaceState.EXPORT;
     }
 
-    /** The battery as that face shows it: a Bio-Reactor gives power, every other machine takes it. */
+    /** The battery as that face shows it: nothing on a face that is closed to power. */
     @Nullable
     public BarelyCoreBattery battery(@Nullable Direction side) {
-        return (kind == Kind.REACTOR ? givesOut(side) : takesIn(side)) ? battery : null;
+        return side == null || face(Resource.ENERGY, side) != FaceState.BLOCKED ? battery : null;
     }
 
     @Nullable
     public BarelyCoreTank tank(@Nullable Direction side) {
-        return side != null && face(side) == FaceState.BLOCKED ? null : tank;
+        return side == null || face(Resource.FLUID, side) != FaceState.BLOCKED ? tank : null;
     }
 
     /** The middle of the work area: the machine itself, unless the player moved the area. */
@@ -195,8 +198,8 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
 
     private void autoMove(ServerLevel server) {
         for (Direction side : Direction.values()) {
-            boolean in = autoImport && face(side) == FaceState.IMPORT;
-            boolean out = autoExport && face(side) == FaceState.EXPORT;
+            boolean in = autoImport && face(Resource.ITEMS, side) == FaceState.IMPORT;
+            boolean out = autoExport && face(Resource.ITEMS, side) == FaceState.EXPORT;
             if (!in && !out) {
                 continue;
             }
@@ -225,7 +228,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
 
     @Override
     public int[] getSlotsForFace(Direction side) {
-        if (face(side) == FaceState.BLOCKED) {
+        if (face(Resource.ITEMS, side) == FaceState.BLOCKED) {
             return new int[0];
         }
         return java.util.stream.IntStream.range(0, kind.slots).toArray();
@@ -233,12 +236,12 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
 
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-        return slot < kind.slots && takesIn(side);
+        return slot < kind.slots && takesIn(Resource.ITEMS, side);
     }
 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return slot < kind.slots && givesOut(side);
+        return slot < kind.slots && givesOut(Resource.ITEMS, side);
     }
 
     @Nullable
@@ -425,7 +428,9 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
         out.putInt("pen_cap", penCap);
         out.putInt("work", work);
         out.putInt("range", tier("range"));
-        out.putInt("sides", sides);
+        for (Resource resource : Resource.values()) {
+            out.putInt("sides_" + resource.name().toLowerCase(java.util.Locale.ROOT), sides[resource.ordinal()]);
+        }
         out.putBoolean("auto_import", autoImport);
         out.putBoolean("auto_export", autoExport);
         out.putBoolean("mute", mute);
@@ -459,7 +464,9 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
         running = input.getBooleanOr("running", false);
         penCap = input.getIntOr("pen_cap", FarmConfig.defaultPenCap.get());
         work = input.getIntOr("work", 0);
-        sides = input.getIntOr("sides", 0);
+        for (Resource resource : Resource.values()) {
+            sides[resource.ordinal()] = input.getIntOr("sides_" + resource.name().toLowerCase(java.util.Locale.ROOT), 0);
+        }
         autoImport = input.getBooleanOr("auto_import", false);
         autoExport = input.getBooleanOr("auto_export", false);
         mute = input.getBooleanOr("mute", false);

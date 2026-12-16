@@ -139,7 +139,7 @@ public final class Dock {
     private static void unload(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
         for (Direction side : Direction.values()) {
             BarelyCoreItemStorage out = BarelyCoreTransfers.items(level, pos.relative(side), side.getOpposite());
-            if (out == null || !m.givesOut(side) || level.getBlockEntity(pos.relative(side)) instanceof MachineBlockEntity) {
+            if (out == null || !m.givesOut(com.itmecasey.arcfarming.Resource.ITEMS, side) || level.getBlockEntity(pos.relative(side)) instanceof MachineBlockEntity) {
                 continue;
             }
             for (int i = 0; i < m.kind.slots; i++) {

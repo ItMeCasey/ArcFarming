@@ -441,7 +441,8 @@ def lang():
     out = {f"block.{MOD}.{k}": v for k, v in NAMES.items()} | {f"item.{MOD}.{k}": v for k, v in ITEMS.items()}
     out |= {f"book.{MOD}.page.{i + 1}": p for i, p in enumerate(PAGES)}
     out |= {
-        "gui.arcfarming.mute": "Mute", "gui.arcfarming.effects": "Effects", "gui.arcfarming.area": "Work Area",
+        "gui.arcfarming.mute": "Mute", "gui.arcfarming.effects": "Effects", "gui.arcfarming.tab.sides": "Side Config", "gui.arcfarming.tab.area": "Area", "gui.arcfarming.tab.settings": "Settings",
+        "gui.arcfarming.area.reset": "Reset",
         "message.arcfarming.fence_on": "Fence on", "message.arcfarming.fence_off": "Fence off",
         "itemGroup.arcfarming": "Arc Farming", "gui.arcfarming.energy": "Energy", "gui.arcfarming.fluid": "Tank",
         "gui.arcfarming.grid": "Grid", "gui.arcfarming.mode": "Mode", "gui.arcfarming.mode.fe": "FE", "gui.arcfarming.mode.fuel": "Bio-Fuel",
