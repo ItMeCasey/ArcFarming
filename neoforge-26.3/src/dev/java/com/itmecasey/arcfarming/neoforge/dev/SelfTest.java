@@ -168,12 +168,15 @@ public final class SelfTest {
         BlockPos dry = AT.offset(2, -1, 0);
         level.setBlock(dry, Blocks.FARMLAND.defaultBlockState(), 2);
         level.setBlock(AT.offset(-2, -1, 0), Blocks.DIRT.defaultBlockState(), 2);
+        level.setBlock(AT.offset(0, -1, 2), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+        level.setBlock(AT.offset(0, 0, 2), Blocks.SHORT_GRASS.defaultBlockState(), 2);
         MachineBlockEntity pylon = place(level, AT, Kind.PYLON);
         check("pylon takes water", pylon.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 2000), false) == 2000);
         check("pylon refuses lava", pylon.tank().insert(new BarelyCoreFluidStack(Fluids.LAVA, 1000), true) == 0);
-        Fields.water(level, AT, pylon, true);
+        Fields.water(level, AT, pylon, 16);
         check("pylon hydrates farmland", level.getBlockState(dry).getValue(FarmlandBlock.MOISTURE) == 7);
         check("pylon tills dirt", level.getBlockState(AT.offset(-2, -1, 0)).is(Blocks.FARMLAND));
+        check("pylon tills more than one block a pass, grass on top or not", level.getBlockState(AT.offset(0, -1, 2)).is(Blocks.FARMLAND));
 
         clear(level);
         MachineBlockEntity reactor = place(level, AT, Kind.REACTOR);

@@ -3,6 +3,7 @@ package com.itmecasey.arcfarming.logic;
 import com.itmecasey.arcfarming.FarmConfig;
 import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.ModContent;
+import com.itmecasey.arcfarming.Rules;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.barelycore.api.compat.BarelyCoreFluidStack;
 import java.util.ArrayDeque;
@@ -290,11 +291,16 @@ public final class Fields {
             Logic.sound(m, level, pos, "hydro_pylon");
         }
         if (Math.floorMod(time, 20) == 0) {
-            water(level, pos, m, Math.floorMod(time, 20L * Math.max(1, 6 - m.tier("speed"))) == 0);
+            water(level, pos, m, Rules.tillPerSecond(m.tier("speed")));
         }
     }
 
-    public static void water(ServerLevel level, BlockPos pos, MachineBlockEntity m, boolean till) {
+    /** Air, or grass and the like that a hoe would get past. */
+    private static boolean clear(BlockState above) {
+        return above.isAir() || above.canBeReplaced() && above.getFluidState().isEmpty();
+    }
+
+    public static void water(ServerLevel level, BlockPos pos, MachineBlockEntity m, int till) {
         m.tank().extract(0, 5, false);
         boolean worked = fertilize(level, m);
         int r = m.size() / 2;
@@ -308,9 +314,12 @@ public final class Fields {
                             worked = true;
                             level.setBlock(at, state.setValue(FarmlandBlock.MOISTURE, 7), 2);
                         }
-                    } else if (till && (state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK)) && level.getBlockState(at.above()).isAir()) {
+                    } else if (till > 0 && (state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK)) && clear(level.getBlockState(at.above()))) {
+                        if (!level.getBlockState(at.above()).isAir()) {
+                            level.destroyBlock(at.above(), true);
+                        }
                         level.setBlock(at, Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7), 3);
-                        till = false;
+                        till--;
                         worked = true;
                     }
                 }
