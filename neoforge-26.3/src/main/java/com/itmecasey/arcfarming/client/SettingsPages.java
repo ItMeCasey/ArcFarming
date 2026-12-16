@@ -156,8 +156,19 @@ final class SettingsPages {
         }
     }
 
+    /** Where a tab starts: each is as wide as its name, with the room left over shared out evenly. */
     private int tabLeft(int index) {
-        return 8 + (width - 16) * index / pages.size();
+        var font = Minecraft.getInstance().font;
+        int text = 0;
+        int before = 0;
+        for (int i = 0; i < pages.size(); i++) {
+            int w = font.width(title(pages.get(i)));
+            text += w;
+            if (i < index) {
+                before += w;
+            }
+        }
+        return 8 + before + (width - 16 - text) * index / pages.size();
     }
 
     private int column() {

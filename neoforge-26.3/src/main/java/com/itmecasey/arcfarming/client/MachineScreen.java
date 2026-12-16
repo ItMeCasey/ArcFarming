@@ -131,9 +131,9 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
             case BREEDER -> Component.translatable("gui.arcfarming.cap", menu.penCap());
             default -> menu.kind.area == Rules.Area.NONE ? Component.empty() : Component.literal(menu.size() + "x" + menu.size());
         };
-        int lineX = menu.kind == Kind.REACTOR || menu.kind == Kind.BREEDER ? MachineMenu.storageLeft(menu.kind) : 8;
-        int lineY = menu.kind == Kind.REACTOR || menu.kind == Kind.BREEDER ? 93 : 93;
-        canvas.text(line, panelLeft() + lineX, panelTop() + lineY, canvas.color(Color.TEXT_MUTED));
+        // on the Inventory label's row, against the right edge
+        int lineX = panelLeft() + MachineMenu.width(menu.kind) - 8 - canvas.textWidth(line);
+        canvas.text(line, lineX, panelTop() + MachineMenu.INVENTORY_Y - 11, canvas.color(Color.TEXT_MUTED));
     }
 
     @Override
