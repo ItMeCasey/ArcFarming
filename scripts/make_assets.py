@@ -365,6 +365,7 @@ def lang():
         "message.arcfarming.animals": "  Animals: %s", "message.arcfarming.crops": "  Mature: %s / %s",
         "fluid.arcfarming.bio_fuel": "Bio-Fuel", "fluid_type.arcfarming.bio_fuel": "Bio-Fuel", "block.arcfarming.bio_fuel": "Bio-Fuel",
     }
+    out |= json.loads((ROOT / "scripts/lang_compat.json").read_text(encoding="utf-8"))
     write(ASSETS / "lang/en_us.json", out)
 
 
