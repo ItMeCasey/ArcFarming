@@ -56,36 +56,42 @@ public final class Fields {
                 || block instanceof StemBlock;
     }
 
+    /** Which of the Planter's nine slots owns a cell: the field is cut in thirds each way, north-west first. */
+    public static int zone(int dx, int dz, int size) {
+        int r = size / 2;
+        return (dz + r) * 3 / size * 3 + (dx + r) * 3 / size;
+    }
+
     public static void plant(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
-        int r = m.size() / 2;
+        BlockPos center = m.center();
+        int size = m.size();
+        int r = size / 2;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
+                ItemStack seed = m.getItem(zone(dx, dz, size));
+                if (seed.isEmpty() || !plantable(seed)) {
+                    continue;
+                }
                 for (int dy = -DOWN; dy <= UP; dy++) {
-                    BlockPos at = pos.offset(dx, dy, dz);
+                    BlockPos at = center.offset(dx, dy, dz);
                     if (!level.getBlockState(at).isAir()) {
                         continue;
                     }
-                    Item remembered = m.memory.get(at);
-                    for (int slot = 0; slot < m.kind.slots; slot++) {
-                        ItemStack seed = m.getItem(slot);
-                        if (seed.isEmpty() || !plantable(seed) || (remembered != null && seed.getItem() != remembered)) {
-                            continue;
-                        }
-                        BlockState placed = ((BlockItem) seed.getItem()).getBlock().defaultBlockState();
-                        if (!placed.canSurvive(level, at)) {
-                            continue;
-                        }
-                        if (!m.pay(m.cost())) {
-                            m.running = false;
-                            return;
-                        }
-                        level.setBlock(at, placed, 3);
-                        Logic.event("planted", level, at, placed, 1);
-                        seed.shrink(1);
-                        Logic.effect(level, "pulse", Vec3.atBottomCenterOf(at), 0.6F, 15);
-                        Logic.sound(level, pos, "planter");
+                    BlockState placed = ((BlockItem) seed.getItem()).getBlock().defaultBlockState();
+                    if (!placed.canSurvive(level, at)) {
+                        continue;
+                    }
+                    if (!m.pay(m.cost())) {
+                        m.running = false;
                         return;
                     }
+                    level.setBlock(at, placed, 3);
+                    Logic.event("planted", level, at, placed, 1);
+                    seed.shrink(1);
+                    m.activity();
+                    Logic.effect(m, level, "pulse", Vec3.atBottomCenterOf(at), 0.6F, 15);
+                    Logic.sound(m, level, pos, "planter");
+                    return;
                 }
             }
         }
@@ -118,12 +124,12 @@ public final class Fields {
     }
 
     public static void harvest(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
-        fertilize(level, pos, m);
+        fertilize(level, m);
         int r = m.size() / 2;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 for (int dy = UP + 1; dy >= -DOWN; dy--) {
-                    BlockPos at = pos.offset(dx, dy, dz);
+                    BlockPos at = m.center().offset(dx, dy, dz);
                     BlockState state = level.getBlockState(at);
                     List<BlockPos> cut;
                     if (state.is(BlockTags.LOGS)) {
@@ -142,8 +148,10 @@ public final class Fields {
                     }
                     take(level, pos, m, cut);
                     Logic.event("harvested", level, at, state, cut.size());
-                    Logic.effect(level, "shockwave", Vec3.atCenterOf(pos).add(0, 0.7, 0), m.size() / 2.0F + 0.5F, 25);
-                    Logic.sound(level, pos, "harvester");
+                    for (BlockPos broken : cut.subList(0, Math.min(cut.size(), 24))) {
+                        Logic.effect(m, level, "dissolve", Vec3.atCenterOf(broken), 0.6F, 15);
+                    }
+                    Logic.sound(m, level, pos, "harvester");
                     return;
                 }
             }
@@ -212,7 +220,7 @@ public final class Fields {
                 if (drop.isEmpty()) {
                     continue;
                 }
-                ItemStack left = planter != null && plantable(drop) ? planter.store(drop) : drop;
+                ItemStack left = planter != null && plantable(drop) ? topUp(planter, drop) : drop;
                 left = left.isEmpty() ? left : m.store(left);
                 if (!left.isEmpty()) {
                     // never voided: what does not fit lands on top of the machine, and the full machine stops
@@ -222,8 +230,23 @@ public final class Fields {
         }
     }
 
+    /** Adds seeds to the Planter slots that already hold them; an empty slot belongs to whatever the player puts there. */
+    private static ItemStack topUp(MachineBlockEntity planter, ItemStack stack) {
+        ItemStack left = stack.copy();
+        for (int i = 0; i < planter.kind.slots && !left.isEmpty(); i++) {
+            ItemStack in = planter.getItem(i);
+            if (!in.isEmpty() && ItemStack.isSameItemSameComponents(in, left)) {
+                int n = Math.min(left.getCount(), in.getMaxStackSize() - in.getCount());
+                in.grow(n);
+                left.shrink(n);
+            }
+        }
+        planter.setChanged();
+        return left;
+    }
+
     /** One fertilizer pellet from the storage pushes one growing plant in the field along. */
-    private static void fertilize(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
+    private static boolean fertilize(ServerLevel level, MachineBlockEntity m) {
         int slot = -1;
         for (int i = 0; i < m.kind.slots; i++) {
             if (m.getItem(i).is(ModContent.PELLET)) {
@@ -232,20 +255,21 @@ public final class Fields {
             }
         }
         if (slot < 0) {
-            return;
+            return false;
         }
         int r = m.size() / 2;
         var random = level.getRandom();
         for (int tries = 0; tries < 12; tries++) {
-            BlockPos at = pos.offset(random.nextInt(r * 2 + 1) - r, random.nextInt(3) - 1, random.nextInt(r * 2 + 1) - r);
+            BlockPos at = m.center().offset(random.nextInt(r * 2 + 1) - r, random.nextInt(3) - 1, random.nextInt(r * 2 + 1) - r);
             BlockState state = level.getBlockState(at);
             if ((state.getBlock() instanceof CropBlock || state.getBlock() instanceof SaplingBlock || state.getBlock() instanceof StemBlock)
                     && state.getBlock() instanceof BonemealableBlock plant && plant.isValidBonemealTarget(level, at, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)) {
                 plant.performBonemeal(level, random, at, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
                 m.getItem(slot).shrink(1);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     public static void pylon(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
@@ -261,9 +285,9 @@ public final class Fields {
             return;
         }
         long time = level.getGameTime() + pos.asLong();
-        if (Math.floorMod(time, 60) == 0) {
-            Logic.effect(level, "orbs", Vec3.atCenterOf(pos).add(0, 1.2, 0), 1.0F, 50);
-            Logic.sound(level, pos, "hydro_pylon");
+        if (m.active && Math.floorMod(time, 60) == 0) {
+            Logic.effect(m, level, "orbs", Vec3.atCenterOf(pos).add(0, 1.2, 0), 1.0F, 50);
+            Logic.sound(m, level, pos, "hydro_pylon");
         }
         if (Math.floorMod(time, 20) == 0) {
             water(level, pos, m, Math.floorMod(time, 20L * Math.max(1, 6 - m.tier("speed"))) == 0);
@@ -272,23 +296,28 @@ public final class Fields {
 
     public static void water(ServerLevel level, BlockPos pos, MachineBlockEntity m, boolean till) {
         m.tank().extract(0, 5, false);
-        fertilize(level, pos, m);
+        boolean worked = fertilize(level, m);
         int r = m.size() / 2;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 for (int dy = -2; dy <= 0; dy++) {
-                    BlockPos at = pos.offset(dx, dy, dz);
+                    BlockPos at = m.center().offset(dx, dy, dz);
                     BlockState state = level.getBlockState(at);
                     if (state.getBlock() instanceof FarmlandBlock) {
                         if (state.getValue(FarmlandBlock.MOISTURE) < 7) {
+                            worked = true;
                             level.setBlock(at, state.setValue(FarmlandBlock.MOISTURE, 7), 2);
                         }
                     } else if (till && (state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK)) && level.getBlockState(at.above()).isAir()) {
                         level.setBlock(at, Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7), 3);
                         till = false;
+                        worked = true;
                     }
                 }
             }
+        }
+        if (worked) {
+            m.activity();
         }
     }
 }

@@ -31,8 +31,8 @@ public final class Reactor {
         boolean on = m.fuelMode ? fuel(level, m) : power(m);
         m.running = on;
         if (on && Math.floorMod(level.getGameTime() + pos.asLong(), 60) == 0) {
-            Logic.effect(level, "orbs", Vec3.atCenterOf(pos).add(0, 0.9, 0), 0.7F, 50);
-            Logic.sound(level, pos, "bio_reactor");
+            Logic.effect(m, level, "orbs", Vec3.atCenterOf(pos).add(0, 0.9, 0), 0.7F, 50);
+            Logic.sound(m, level, pos, "bio_reactor");
         }
         push(level, pos, m);
     }
@@ -113,7 +113,7 @@ public final class Reactor {
                 return;
             }
             BarelyCoreEnergyStorage target = BarelyCoreTransfers.energy(level, pos.relative(side), side.getOpposite());
-            if (target != null) {
+            if (target != null && m.givesOut(side)) {
                 int taken = target.insert(offered, false);
                 m.battery().set(m.energy() - taken);
             }

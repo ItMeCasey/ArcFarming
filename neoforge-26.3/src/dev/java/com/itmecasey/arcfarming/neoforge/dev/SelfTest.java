@@ -4,6 +4,7 @@ import com.itmecasey.arcdriller.Augments;
 import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.ModContent;
 import com.itmecasey.arcfarming.Names;
+import com.itmecasey.arcfarming.block.FencePostBlock;
 import com.itmecasey.arcfarming.block.FencePostBlockEntity;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.arcfarming.logic.Dock;
@@ -15,6 +16,7 @@ import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -149,18 +151,18 @@ public final class SelfTest {
         check("logs with natural leaves are a tree", Fields.tree(level, house).size() == 2);
 
         clear(level);
-        level.setBlock(AT.east().below(), Blocks.FARMLAND.defaultBlockState(), 2);
+        BlockPos northWest = AT.offset(-1, 0, -1);
+        BlockPos southEast = AT.offset(1, 0, 1);
+        level.setBlock(northWest.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+        level.setBlock(southEast.below(), Blocks.FARMLAND.defaultBlockState(), 2);
         MachineBlockEntity planter = place(level, AT, Kind.PLANTER);
-        planter.setItem(0, new ItemStack(Items.WHEAT_SEEDS, 4));
-        level.setBlock(AT.east().above(3), Blocks.GLOWSTONE.defaultBlockState(), 2);
-        planter.memory.put(AT.east(), Items.CARROT);
+        planter.setItem(8, new ItemStack(Items.CARROT, 4));
         Fields.plant(level, AT, planter);
-        check("planter waits for the remembered crop", level.getBlockState(AT.east()).isAir());
-        planter.setItem(1, new ItemStack(Items.CARROT, 4));
-        for (int i = 0; i < 40 && level.getBlockState(AT.east()).isAir(); i++) {
-            Fields.plant(level, AT, planter);
-        }
-        check("planter plants the remembered crop", level.getBlockState(AT.east()).is(Blocks.CARROTS));
+        check("an empty slot leaves its ninth unplanted", level.getBlockState(northWest).isAir());
+        check("the last slot plants the south-east ninth", level.getBlockState(southEast).is(Blocks.CARROTS));
+        planter.setItem(0, new ItemStack(Items.WHEAT_SEEDS, 4));
+        Fields.plant(level, AT, planter);
+        check("the first slot plants the north-west ninth", level.getBlockState(northWest).is(Blocks.WHEAT));
 
         clear(level);
         BlockPos dry = AT.offset(2, -1, 0);
@@ -218,8 +220,9 @@ public final class SelfTest {
         check("separator moves a baby to the drop point", baby.blockPosition().equals(AT.offset(6, 1, 6)));
 
         clear(level);
-        level.setBlock(AT, ModContent.FENCE.defaultBlockState(), 3);
-        level.setBlock(AT.east(5), ModContent.FENCE.defaultBlockState(), 3);
+        FencePostBlock.place(level, AT);
+        FencePostBlock.place(level, AT.east(5));
+        check("a fence post is two blocks tall", level.getBlockState(AT.above()).is(ModContent.FENCE));
         FencePostBlockEntity post = (FencePostBlockEntity) level.getBlockEntity(AT);
         post.battery().set(25_000);
         post.rebuild(level);
@@ -229,9 +232,26 @@ public final class SelfTest {
         check("barrier is solid to a cow", !barrier.getCollisionShape(level, AT.east(2), CollisionContext.of(cow)).isEmpty());
         ItemEntity stick = new ItemEntity(level, AT.getX(), AT.getY(), AT.getZ(), new ItemStack(Items.STICK));
         check("barrier is open to an item", barrier.getCollisionShape(level, AT.east(2), CollisionContext.of(stick)).isEmpty());
+        check("switching a side off removes its barrier", !post.toggle(level, Direction.EAST) && level.getBlockState(AT.east(2)).isAir());
+        check("switching it back on restores it", post.toggle(level, Direction.EAST) && level.getBlockState(AT.east(2)).is(ModContent.BARRIER));
         post.battery().set(0);
         post.rebuild(level);
         check("an unpowered fence has no barrier", level.getBlockState(AT.east(2)).isAir());
+
+        clear(level);
+        MachineBlockEntity sided = place(level, AT, Kind.HARVESTER);
+        check("a new machine gives and takes on every face", sided.takesIn(Direction.UP) && sided.givesOut(Direction.UP));
+        sided.setFace(Direction.UP, 1);
+        check("an input face takes and does not give", sided.takesIn(Direction.UP) && !sided.givesOut(Direction.UP));
+        sided.setFace(Direction.UP, 3);
+        check("a closed face exposes nothing", sided.getSlotsForFace(Direction.UP).length == 0 && sided.battery(Direction.UP) == null);
+        check("other faces are unaffected", sided.getSlotsForFace(Direction.DOWN).length == 27);
+        sided.offsetX = 5;
+        BlockPos far = AT.offset(5, 0, 1);
+        level.setBlock(far.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+        level.setBlock(far, ripe, 2);
+        Fields.harvest(level, AT, sided);
+        check("a moved work area harvests where it was moved to", level.getBlockState(far).isAir());
 
         clear(level);
         MachineBlockEntity full = place(level, AT, Kind.HARVESTER);

@@ -5,11 +5,14 @@ import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.Menus;
 import com.itmecasey.arcfarming.block.MachineBlock;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
+import com.itmecasey.barelycore.api.gui.FaceState;
 import com.itmecasey.barelycore.api.inventory.MenuTransfers;
 import com.itmecasey.barelycore.api.inventory.PlayerInventorySlots;
 import com.itmecasey.barelycore.api.inventory.SlotRange;
+import com.itmecasey.barelycore.api.layout.FaceLabel;
 import com.itmecasey.barelycore.api.layout.UpgradeStripLayout;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,47 +23,84 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** The screen of every machine: its storage, three chip slots, and buttons for grid, mode and pen cap. */
+/** The screen of every machine: its storage, three chip slots, and the settings its side panel changes. */
 public class MachineMenu extends AbstractContainerMenu {
-    public static final int STORAGE_X = 8;
+    public static final int BAR_COLUMN = 18;
     public static final int STORAGE_Y = 36;
     public static final int INVENTORY_Y = 112;
+    /** The upgrade strip starts at the panel's top; Core's layout puts it this far down on its own. */
+    public static final int STRIP_LIFT = UpgradeStripLayout.Y;
+
     public static final int BUTTON_GRID = 0;
     public static final int BUTTON_MODE = 1;
     public static final int BUTTON_CAP_DOWN = 2;
     public static final int BUTTON_CAP_UP = 3;
-    public static final UpgradeStripLayout STRIP = new UpgradeStripLayout(176, MachineBlockEntity.CHIPS);
+    public static final int BUTTON_MUTE = 4;
+    public static final int BUTTON_EFFECTS = 5;
+    public static final int BUTTON_AUTO_IMPORT = 6;
+    public static final int BUTTON_AUTO_EXPORT = 7;
+    public static final int BUTTON_ALL_OFF = 8;
+    public static final int BUTTON_COPY = 9;
+    public static final int BUTTON_RESET = 10;
+    /** Six buttons: x down, x up, y down, y up, z down, z up. */
+    public static final int BUTTON_OFFSET = 11;
+    public static final int BUTTON_OFFSET_RESET = 17;
+    /** Six faces forward from here, then six backward. */
+    public static final int BUTTON_FACE = 20;
 
     public final Kind kind;
+    public final BlockPos pos;
     private final Container machine;
     private final ContainerData data;
 
     /** Client side: the kind comes from the block that was clicked. */
     public MachineMenu(int id, Inventory inventory, BlockPos pos) {
-        this(id, inventory, kindAt(inventory, pos));
+        this(id, inventory, kindAt(inventory, pos), pos);
     }
 
-    private MachineMenu(int id, Inventory inventory, Kind kind) {
-        this(id, inventory, kind, new SimpleContainer(kind.slots + MachineBlockEntity.CHIPS), new SimpleContainerData(7));
+    private MachineMenu(int id, Inventory inventory, Kind kind, BlockPos pos) {
+        this(id, inventory, kind, pos, new SimpleContainer(kind.slots + MachineBlockEntity.CHIPS), new SimpleContainerData(12));
     }
 
     public MachineMenu(int id, Inventory inventory, MachineBlockEntity machine, ContainerData data) {
-        this(id, inventory, machine.kind, machine, data);
+        this(id, inventory, machine.kind, machine.getBlockPos(), machine, data);
     }
 
-    private MachineMenu(int id, Inventory inventory, Kind kind, Container machine, ContainerData data) {
+    private MachineMenu(int id, Inventory inventory, Kind kind, BlockPos pos, Container machine, ContainerData data) {
         super(Menus.MACHINE.type(), id);
         this.kind = kind;
+        this.pos = pos;
         this.machine = machine;
         this.data = data;
+        int columns = kind == Kind.PLANTER ? 3 : 9;
+        int left = storageLeft(kind);
         for (int i = 0; i < kind.slots; i++) {
-            addSlot(slot(i, STORAGE_X + (i % 9) * 18, STORAGE_Y + (i / 9) * 18));
+            addSlot(slot(i, left + (i % columns) * 18, STORAGE_Y + (i / columns) * 18));
         }
+        UpgradeStripLayout strip = strip(kind);
         for (int i = 0; i < MachineBlockEntity.CHIPS; i++) {
-            addSlot(slot(kind.slots + i, STRIP.slot(i).x() + 1, STRIP.slot(i).y() + 1));
+            addSlot(slot(kind.slots + i, strip.slot(i).x() + 1, strip.slot(i).y() + 1 - STRIP_LIFT));
         }
-        addStandardInventorySlots(inventory, 8, INVENTORY_Y);
+        addStandardInventorySlots(inventory, 8 + (width(kind) - 176) / 2, INVENTORY_Y);
         addDataSlots(data);
+    }
+
+    public static int bars(Kind kind) {
+        return kind.tank > 0 ? 2 : 1;
+    }
+
+    public static int width(Kind kind) {
+        return 176 + BAR_COLUMN * bars(kind);
+    }
+
+    public static int storageLeft(Kind kind) {
+        int left = 8 + BAR_COLUMN * bars(kind);
+        return kind == Kind.PLANTER ? left + (162 - 54) / 2 : left;
+    }
+
+    /** The chip slots, a few pixels clear of the panel's right edge. */
+    public static UpgradeStripLayout strip(Kind kind) {
+        return new UpgradeStripLayout(width(kind) + 4, MachineBlockEntity.CHIPS);
     }
 
     private static Kind kindAt(Inventory inventory, BlockPos pos) {
@@ -104,18 +144,99 @@ public class MachineMenu extends AbstractContainerMenu {
         return data.get(6);
     }
 
+    public boolean autoImport() {
+        return (data.get(8) & 1) != 0;
+    }
+
+    public boolean autoExport() {
+        return (data.get(8) & 2) != 0;
+    }
+
+    public boolean mute() {
+        return (data.get(8) & 4) != 0;
+    }
+
+    public boolean effects() {
+        return (data.get(8) & 8) != 0;
+    }
+
+    /** How far the work area is moved along x (0), y (1) or z (2). */
+    public int offset(int axis) {
+        return data.get(9 + axis) - 64;
+    }
+
+    /** The side of the block a face label means, for a block whose front faces {@code front}. */
+    public static Direction direction(FaceLabel face, Direction front) {
+        return switch (face) {
+            case TOP -> Direction.UP;
+            case BOTTOM -> Direction.DOWN;
+            case FRONT -> front;
+            case BACK -> front.getOpposite();
+            case LEFT -> front.getClockWise();
+            case RIGHT -> front.getCounterClockWise();
+        };
+    }
+
+    public FaceState state(Direction side) {
+        return MachineBlockEntity.FACE_STATES[data.get(7) >> side.get3DDataValue() * 2 & 3];
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (!(machine instanceof MachineBlockEntity be)) {
             return false;
         }
+        if (id >= BUTTON_FACE && id < BUTTON_FACE + 12) {
+            int index = id - BUTTON_FACE;
+            Direction front = be.getBlockState().getValue(MachineBlock.FACING);
+            Direction side = direction(FaceLabel.values()[index % 6], front);
+            int now = be.sides >> side.get3DDataValue() * 2 & 3;
+            be.setFace(side, now + (index < 6 ? 1 : 3));
+            be.sync();
+            return true;
+        }
+        if (id >= BUTTON_OFFSET && id < BUTTON_OFFSET + 6) {
+            int axis = (id - BUTTON_OFFSET) / 2;
+            int step = (id - BUTTON_OFFSET) % 2 == 0 ? -1 : 1;
+            int max = axis == 1 ? MachineBlockEntity.MAX_OFFSET_Y : MachineBlockEntity.MAX_OFFSET;
+            switch (axis) {
+                case 0 -> be.offsetX = Math.clamp(be.offsetX + step, -max, max);
+                case 1 -> be.offsetY = Math.clamp(be.offsetY + step, -max, max);
+                default -> be.offsetZ = Math.clamp(be.offsetZ + step, -max, max);
+            }
+            be.sync();
+            return true;
+        }
         switch (id) {
             case BUTTON_GRID -> be.showGrid = !be.showGrid;
-            case BUTTON_MODE -> {
-                be.fuelMode = !be.fuelMode;
-            }
+            case BUTTON_MODE -> be.fuelMode = !be.fuelMode;
             case BUTTON_CAP_DOWN -> be.penCap = Math.max(1, be.penCap - (be.penCap > 10 ? 5 : 1));
             case BUTTON_CAP_UP -> be.penCap = Math.min(FarmConfig.maxPenCap.get(), be.penCap + (be.penCap >= 10 ? 5 : 1));
+            case BUTTON_MUTE -> be.mute = !be.mute;
+            case BUTTON_EFFECTS -> be.effects = !be.effects;
+            case BUTTON_AUTO_IMPORT -> be.autoImport = !be.autoImport;
+            case BUTTON_AUTO_EXPORT -> be.autoExport = !be.autoExport;
+            case BUTTON_ALL_OFF -> {
+                for (Direction side : Direction.values()) {
+                    be.setFace(side, 3);
+                }
+            }
+            case BUTTON_COPY -> {
+                int top = be.sides >> Direction.UP.get3DDataValue() * 2 & 3;
+                for (Direction side : Direction.values()) {
+                    be.setFace(side, top);
+                }
+            }
+            case BUTTON_RESET -> {
+                for (Direction side : Direction.values()) {
+                    be.setFace(side, 0);
+                }
+            }
+            case BUTTON_OFFSET_RESET -> {
+                be.offsetX = 0;
+                be.offsetY = 0;
+                be.offsetZ = 0;
+            }
             default -> {
                 return false;
             }

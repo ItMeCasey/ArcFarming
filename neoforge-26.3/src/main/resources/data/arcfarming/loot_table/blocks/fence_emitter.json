@@ -4,7 +4,19 @@
     {
       "rolls": 1,
       "condition": {
-        "type": "minecraft:survives_explosion"
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "arcfarming:fence_emitter",
+            "state": {
+              "half": "lower"
+            }
+          }
+        ]
       },
       "entries": [
         {

@@ -10,6 +10,9 @@ import com.itmecasey.arcfarming.client.FieldOverlay;
 import com.itmecasey.arcfarming.logic.Dock;
 import com.itmecasey.arcfarming.logic.Logic;
 import com.itmecasey.arcfarming.menu.MachineMenu;
+import com.itmecasey.barelycore.api.compat.BarelyCoreItemStorage;
+import com.itmecasey.barelycore.api.compat.BarelyCoreTransfers;
+import com.itmecasey.barelycore.api.gui.FaceState;
 import com.itmecasey.barelycore.api.storage.BarelyCoreBattery;
 import com.itmecasey.barelycore.api.storage.BarelyCoreTank;
 import java.util.HashMap;
@@ -17,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,6 +32,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
@@ -44,7 +49,12 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /** Storage, power, tank and chips of every machine. The work itself is in {@link Logic}. */
-public class MachineBlockEntity extends BaseContainerBlockEntity {
+public class MachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
+    /** What a face can do, in the order a click cycles through. */
+    public static final FaceState[] FACE_STATES = {FaceState.BOTH, FaceState.IMPORT, FaceState.EXPORT, FaceState.BLOCKED};
+    public static final int MAX_OFFSET = 16;
+    public static final int MAX_OFFSET_Y = 8;
+
     public static final int CHIPS = 3;
     public static final List<String> ACCEPTED = List.of("range", "speed", "fortune", "replant", "magnet");
 
@@ -68,6 +78,19 @@ public class MachineBlockEntity extends BaseContainerBlockEntity {
     public int cursor;
     @Nullable public UUID target;
     private int clientSize = -1;
+    /** Two bits a face, by {@link Direction#get3DDataValue}: an index into {@link #FACE_STATES}. */
+    public int sides;
+    public boolean autoImport;
+    public boolean autoExport;
+    public boolean mute;
+    public boolean effects = true;
+    public int offsetX;
+    public int offsetY;
+    public int offsetZ;
+    /** True for a moment after the machine planted or watered something. */
+    public boolean active;
+    private long activeUntil;
+    private int shownItems;
 
     private final ContainerData data = new ContainerData() {
         @Override
@@ -80,6 +103,11 @@ public class MachineBlockEntity extends BaseContainerBlockEntity {
                 case 3 -> (showGrid ? 1 : 0) | (fuelMode ? 2 : 0) | (running ? 4 : 0);
                 case 4 -> penCap;
                 case 5 -> size();
+                case 7 -> sides;
+                case 8 -> (autoImport ? 1 : 0) | (autoExport ? 2 : 0) | (mute ? 4 : 0) | (effects ? 8 : 0);
+                case 9 -> offsetX + 64;
+                case 10 -> offsetY + 64;
+                case 11 -> offsetZ + 64;
                 default -> stack == null || stack.isEmpty() ? 0 : BuiltInRegistries.FLUID.getId(stack.fluid());
             };
         }
@@ -90,7 +118,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity {
 
         @Override
         public int getCount() {
-            return 7;
+            return 12;
         }
     };
 
@@ -119,6 +147,98 @@ public class MachineBlockEntity extends BaseContainerBlockEntity {
 
     public BarelyCoreBattery battery() {
         return battery;
+    }
+
+    public FaceState face(Direction side) {
+        return FACE_STATES[sides >> side.get3DDataValue() * 2 & 3];
+    }
+
+    public void setFace(Direction side, int state) {
+        int shift = side.get3DDataValue() * 2;
+        sides = sides & ~(3 << shift) | (state & 3) << shift;
+        if (level != null) {
+            level.invalidateCapabilities(worldPosition);
+        }
+        setChanged();
+    }
+
+    public boolean takesIn(@Nullable Direction side) {
+        return side == null || face(side) == FaceState.BOTH || face(side) == FaceState.IMPORT;
+    }
+
+    public boolean givesOut(@Nullable Direction side) {
+        return side == null || face(side) == FaceState.BOTH || face(side) == FaceState.EXPORT;
+    }
+
+    /** The battery as that face shows it: a Bio-Reactor gives power, every other machine takes it. */
+    @Nullable
+    public BarelyCoreBattery battery(@Nullable Direction side) {
+        return (kind == Kind.REACTOR ? givesOut(side) : takesIn(side)) ? battery : null;
+    }
+
+    @Nullable
+    public BarelyCoreTank tank(@Nullable Direction side) {
+        return side != null && face(side) == FaceState.BLOCKED ? null : tank;
+    }
+
+    /** The middle of the work area: the machine itself, unless the player moved the area. */
+    public BlockPos center() {
+        return worldPosition.offset(offsetX, offsetY, offsetZ);
+    }
+
+    /** Called when the machine visibly did its job, which is what its field grid waits for. */
+    public void activity() {
+        if (level != null) {
+            activeUntil = level.getGameTime() + 40;
+        }
+    }
+
+    private void autoMove(ServerLevel server) {
+        for (Direction side : Direction.values()) {
+            boolean in = autoImport && face(side) == FaceState.IMPORT;
+            boolean out = autoExport && face(side) == FaceState.EXPORT;
+            if (!in && !out) {
+                continue;
+            }
+            BarelyCoreItemStorage other = BarelyCoreTransfers.items(server, worldPosition.relative(side), side.getOpposite());
+            if (other == null) {
+                continue;
+            }
+            for (int i = 0; out && i < kind.slots; i++) {
+                if (!items.get(i).isEmpty()) {
+                    items.set(i, other.insert(items.get(i).copy(), false));
+                }
+            }
+            for (int i = 0; in && i < other.size(); i++) {
+                ItemStack offered = other.extract(i, 64, true);
+                if (offered.isEmpty()) {
+                    continue;
+                }
+                ItemStack left = store(offered);
+                if (offered.getCount() > left.getCount()) {
+                    other.extract(i, offered.getCount() - left.getCount(), false);
+                }
+            }
+            setChanged();
+        }
+    }
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        if (face(side) == FaceState.BLOCKED) {
+            return new int[0];
+        }
+        return java.util.stream.IntStream.range(0, kind.slots).toArray();
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return slot < kind.slots && takesIn(side);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return slot < kind.slots && givesOut(side);
     }
 
     @Nullable
@@ -162,7 +282,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity {
     /** The space the machine works in: its square, from a little below the block to above it. */
     public AABB area(int down, int up) {
         int r = size() / 2;
-        BlockPos p = worldPosition;
+        BlockPos p = center();
         return new AABB(p.getX() - r, p.getY() - down, p.getZ() - r, p.getX() + r + 1, p.getY() + up + 1, p.getZ() + r + 1);
     }
 
@@ -196,13 +316,29 @@ public class MachineBlockEntity extends BaseContainerBlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MachineBlockEntity machine) {
         boolean was = machine.running;
+        boolean wasActive = machine.active;
         int sizeBefore = machine.clientSize;
         Logic.tick((ServerLevel) level, pos, machine);
+        machine.active = level.getGameTime() < machine.activeUntil;
+        if ((level.getGameTime() + pos.asLong()) % 20 == 0 && (machine.autoImport || machine.autoExport)) {
+            machine.autoMove((ServerLevel) level);
+        }
+        if (machine.kind == Kind.PLANTER) {
+            // the crops drawn on top of a Planter come from its slots, so the client needs them when they change
+            int hash = 1;
+            for (int i = 0; i < machine.kind.slots; i++) {
+                hash = hash * 31 + (machine.items.get(i).isEmpty() ? 0 : BuiltInRegistries.ITEM.getId(machine.items.get(i).getItem()));
+            }
+            if (hash != machine.shownItems) {
+                machine.shownItems = hash;
+                machine.sync();
+            }
+        }
         if (state.getValue(MachineBlock.LIT) != machine.running) {
             level.setBlock(pos, state.setValue(MachineBlock.LIT, machine.running), 3);
         }
         machine.clientSize = machine.size();
-        if (was != machine.running || sizeBefore != machine.clientSize) {
+        if (was != machine.running || wasActive != machine.active || sizeBefore != machine.clientSize) {
             machine.sync();
         }
     }
@@ -289,6 +425,15 @@ public class MachineBlockEntity extends BaseContainerBlockEntity {
         out.putInt("pen_cap", penCap);
         out.putInt("work", work);
         out.putInt("range", tier("range"));
+        out.putInt("sides", sides);
+        out.putBoolean("auto_import", autoImport);
+        out.putBoolean("auto_export", autoExport);
+        out.putBoolean("mute", mute);
+        out.putBoolean("effects", effects);
+        out.putBoolean("active", active);
+        out.putInt("offset_x", offsetX);
+        out.putInt("offset_y", offsetY);
+        out.putInt("offset_z", offsetZ);
         if (link != null) {
             out.putLong("link", link.asLong());
         }
@@ -314,6 +459,15 @@ public class MachineBlockEntity extends BaseContainerBlockEntity {
         running = input.getBooleanOr("running", false);
         penCap = input.getIntOr("pen_cap", FarmConfig.defaultPenCap.get());
         work = input.getIntOr("work", 0);
+        sides = input.getIntOr("sides", 0);
+        autoImport = input.getBooleanOr("auto_import", false);
+        autoExport = input.getBooleanOr("auto_export", false);
+        mute = input.getBooleanOr("mute", false);
+        effects = input.getBooleanOr("effects", true);
+        active = input.getBooleanOr("active", false);
+        offsetX = input.getIntOr("offset_x", 0);
+        offsetY = input.getIntOr("offset_y", 0);
+        offsetZ = input.getIntOr("offset_z", 0);
         clientSize = Rules.size(kind.area, input.getIntOr("range", 0));
         long none = Long.MIN_VALUE;
         long l = input.getLongOr("link", none);

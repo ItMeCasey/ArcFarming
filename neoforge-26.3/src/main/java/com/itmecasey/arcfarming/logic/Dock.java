@@ -49,7 +49,7 @@ public final class Dock {
         if (docked && time % 20 == 0) {
             unload(level, pos, m);
             if (m.energy() > 0) {
-                Logic.effect(level, "orbs", home, 0.8F, 25);
+                Logic.effect(m, level, "orbs", home, 0.8F, 25);
             }
         }
         ItemEntity target = null;
@@ -65,7 +65,7 @@ public final class Dock {
                 }
                 if (target != null) {
                     m.target = target.getUUID();
-                    Logic.sound(level, pos, "drone_dock");
+                    Logic.sound(m, level, pos, "drone_dock");
                 }
             }
         }
@@ -98,7 +98,7 @@ public final class Dock {
 
     private static Entity drone(ServerLevel level, BlockPos pos) {
         Entity found = null;
-        for (Entity entity : level.getEntities((Entity) null, new AABB(pos).inflate(12, 10, 12),
+        for (Entity entity : level.getEntities((Entity) null, new AABB(pos).inflate(34, 20, 34),
                 e -> e instanceof Display.ItemDisplay && e.entityTags().contains(TAG + "@" + pos.asLong()))) {
             if (found == null) {
                 found = entity;
@@ -139,7 +139,7 @@ public final class Dock {
     private static void unload(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
         for (Direction side : Direction.values()) {
             BarelyCoreItemStorage out = BarelyCoreTransfers.items(level, pos.relative(side), side.getOpposite());
-            if (out == null || level.getBlockEntity(pos.relative(side)) instanceof MachineBlockEntity) {
+            if (out == null || !m.givesOut(side) || level.getBlockEntity(pos.relative(side)) instanceof MachineBlockEntity) {
                 continue;
             }
             for (int i = 0; i < m.kind.slots; i++) {

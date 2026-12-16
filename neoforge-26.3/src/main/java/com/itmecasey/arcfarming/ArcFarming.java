@@ -50,10 +50,10 @@ public final class ArcFarming {
         BarelyCoreTabs.register(ModInfo.ID, "main", Component.translatable("itemGroup.arcfarming"),
                 () -> ModContent.items().get("harvester"), output -> ModContent.items().values().forEach(output::accept));
 
-        BarelyCoreStorages.exposeEnergy(() -> ModContent.MACHINE_ENTITY, (machine, side) -> machine.battery());
+        BarelyCoreStorages.exposeEnergy(() -> ModContent.MACHINE_ENTITY, (machine, side) -> machine.battery(side));
         BarelyCoreStorages.exposeEnergy(() -> ModContent.FENCE_ENTITY, (post, side) -> post.battery());
         BarelyCoreStorages.exposeItems(() -> ModContent.MACHINE_ENTITY, (machine, side) -> machine);
-        BarelyCoreStorages.exposeFluids(() -> ModContent.MACHINE_ENTITY, (machine, side) -> machine.tank());
+        BarelyCoreStorages.exposeFluids(() -> ModContent.MACHINE_ENTITY, (machine, side) -> machine.tank(side));
 
         // optional scripting: the ArcFarming global for ModJS, and a helper script for KubeJS
         BarelyCoreEvents.serverStarted(server -> ArcApi.read(new ScriptReads(server)));

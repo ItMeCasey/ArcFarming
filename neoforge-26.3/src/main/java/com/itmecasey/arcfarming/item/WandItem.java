@@ -1,6 +1,7 @@
 package com.itmecasey.arcfarming.item;
 
 import com.itmecasey.arcfarming.Kind;
+import com.itmecasey.arcfarming.block.FencePostBlock;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.arcfarming.logic.Logic;
 import java.util.Map;
@@ -53,6 +54,11 @@ public class WandItem extends Item {
                 say(player, describe(level, machine));
             }
             Logic.sound(level, pos, "wand");
+            return InteractionResult.SUCCESS;
+        }
+        BlockState clicked = level.getBlockState(pos);
+        if (clicked.getBlock() instanceof FencePostBlock && player.isSecondaryUseActive() && context.getClickedFace().getAxis().isHorizontal()) {
+            FencePostBlock.toggle(level, pos, clicked, context.getClickedFace(), player);
             return InteractionResult.SUCCESS;
         }
         if (before != null && before.kind == Kind.SEPARATOR) {

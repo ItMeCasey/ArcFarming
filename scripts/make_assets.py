@@ -75,15 +75,14 @@ def corners(y0, y1, material="steel", inset=2.6):
 
 
 def planter(on):
-    """A seed tray with sprouts on an Arc body."""
+    """A seed tray divided into nine cells on an Arc body; the crops themselves are drawn in the cells in game."""
     e = body(on, 10)
     e += [box([2.2, 10.8, 2.2], [13.8, 11.4, 13.8], "soil"),
           box([1.6, 10.8, 1.6], [14.4, 12.4, 2.2], "trim"), box([1.6, 10.8, 13.8], [14.4, 12.4, 14.4], "trim"),
           box([1.6, 10.8, 2.2], [2.2, 12.4, 13.8], "trim"), box([13.8, 10.8, 2.2], [14.4, 12.4, 13.8], "trim")]
-    for x, z, h in ((4, 4, 2.4), (10.8, 5, 3.2), (5.5, 10.5, 3.4), (10, 10, 2.2)):
-        e += [box([x, 11.4, z], [x + 0.5, 11.4 + h, z + 0.5], "leaf"), box([x - 0.9, 11.4 + h, z - 0.1], [x + 1.4, 11.9 + h, z + 0.6], "leaf")]
     m, g = glow(on)
-    e.append(box([7.4, 11.4, 7.4], [8.6, 12.2, 8.6], m, g))
+    for p in (5.95, 9.75):
+        e += [box([p, 11.4, 2.2], [p + 0.3, 11.75, 13.8], m, g), box([2.2, 11.4, p], [13.8, 11.72, p + 0.3], m, g)]
     return e
 
 
@@ -171,27 +170,82 @@ def drone_dock(on):
     return e
 
 
-def fence_emitter(on):
-    """A slim post with a caged coil and a lamp cap."""
-    e = [box([3.2, 0, 3.2], [12.8, 0.5, 12.8], "black"), box([3, 0.5, 3], [13, 2.2, 13], "metal"),
-         box([3.6, 2.2, 3.6], [12.4, 3, 12.4], "trim"), box([6.2, 3, 6.2], [9.8, 12.6, 9.8], "cyan", True)]
-    e += corners(3, 12.6, inset=4.4)
-    e += ring(5.4, 5.9, 3, "copper") + ring(7.4, 7.9, 3, "copper") + ring(9.4, 9.9, 3, "copper")
+def fence_emitter(upper):
+    """A two-block post: plinth and coil below, a taller coil and a lamp cap above."""
+    if not upper:
+        e = [box([3.2, 0, 3.2], [12.8, 0.5, 12.8], "black"), box([3, 0.5, 3], [13, 2.2, 13], "metal"),
+             box([3.6, 2.2, 3.6], [12.4, 3, 12.4], "trim"), box([6.2, 3, 6.2], [9.8, 16, 9.8], "cyan", True)]
+        e += corners(3, 16, inset=4.4)
+        for y in (5, 7.2, 9.4, 11.6, 13.8):
+            e += ring(y, y + 0.5, 3, "copper")
+        return e
+    e = [box([6.2, 0, 6.2], [9.8, 12.6, 9.8], "cyan", True)] + corners(0, 12.6, inset=4.4)
+    for y in (0.4, 2.6, 7, 9.2):
+        e += ring(y, y + 0.5, 3, "copper")
+    e += ring(4.5, 6.2, 3.4, "trim")
     e += [box([3.6, 12.6, 3.6], [12.4, 14.6, 12.4], "metal"), box([3.3, 14.6, 3.3], [12.7, 15.3, 12.7], "trim"),
           box([6, 15.3, 6], [10, 16, 10], "cyan", True)]
     return e
 
 
 def drone():
-    """A boxy quad drone with a visor and a cargo basket."""
-    e = [box([4.5, 6, 4], [11.5, 11.5, 12], "metal"), box([4.2, 11.5, 3.7], [11.8, 12.2, 12.3], "trim"),
-         box([5.2, 8, 3.6], [10.8, 10, 4], "cyan", True), box([7.6, 12.2, 9], [8.4, 15, 9.8], "steel"),
-         box([7.5, 15, 8.9], [8.5, 15.8, 9.9], "cyan", True)]
-    for x0, x1, a0, a1 in ((0, 4, 2.5, 4.5), (12, 16, 11.5, 13.5)):
-        e += [box([a0, 8.2, 7.4], [a1, 9, 8.6], "steel"), box([x0, 7.6, 6], [x1, 9.6, 10], "trim"),
-              box([x0 + 0.5, 9.6, 6.5], [x1 - 0.5, 9.9, 9.5], "cyan", True), box([x0 + 0.5, 7.3, 6.5], [x1 - 0.5, 7.6, 9.5], "cyan", True)]
-    e += [box([5.5, 3.55, 6], [6, 6, 6.5], "steel"), box([10, 3.55, 9.5], [10.5, 6, 10], "steel"),
-          box([4.8, 0.5, 4.8], [11.2, 3.5, 11.2], "bronze"), box([4.5, 3.5, 4.5], [11.5, 4.1, 11.5], "copper")]
+    """The mockup's drone: armored cube with a wide cyan visor, antenna, ring thrusters on arms and a mesh basket."""
+    e = [box([4.5, 6, 4], [11.5, 13, 12], "metal"),
+         box([4.2, 13, 3.7], [11.8, 13.6, 12.3], "trim"), box([5, 5.4, 4.6], [11, 6, 11.4], "dark")]
+    # corner armor
+    for x in (4.15, 10.45):
+        for z in (3.65, 10.95):
+            e += [box([x, 11.6, z], [x + 1.4, 12.97, z + 1.4], "trim"), box([x, 6.03, z], [x + 1.4, 7.4, z + 1.4], "trim")]
+    # visor: black recess, steel frame, cyan band with a bright middle
+    e += [box([5.2, 8.2, 3.55], [10.8, 10.9, 4], "black"),
+          box([4.9, 10.9, 3.3], [11.1, 11.5, 4], "steel"), box([4.9, 7.6, 3.3], [11.1, 8.2, 4], "steel"),
+          box([4.9, 8.2, 3.3], [5.4, 10.9, 4], "steel"), box([10.6, 8.2, 3.3], [11.1, 10.9, 4], "steel"),
+          box([5.7, 8.75, 3.4], [10.3, 10.35, 3.55], "cyan", True), box([6.7, 9.1, 3.3], [9.3, 10, 3.4], "white", True)]
+    # status lights under the visor
+    for x in (5.0, 10.3):
+        e.append(box([x, 6.55, 3.5], [x + 0.7, 7.25, 4], "cyan", True))
+    # back: two vents and a port
+    e += [box([5.4, 7.6, 12], [7.3, 11.6, 12.3], "vent"), box([8.7, 7.6, 12], [10.6, 11.6, 12.3], "vent"),
+          box([7.6, 8.9, 12], [8.4, 10.1, 12.25], "steel")]
+    # antenna and sensor on top
+    e += [box([5.4, 13.6, 9.2], [7, 14.2, 10.8], "trim"), box([5.95, 14.2, 9.75], [6.45, 18.2, 10.25], "steel"),
+          box([5.8, 18.2, 9.6], [6.6, 19, 10.4], "cyan", True),
+          box([8.6, 13.6, 5], [10.6, 14.5, 7], "trim"), box([9.1, 14.5, 5.5], [10.1, 15.1, 6.5], "cyan", True),
+          box([7.6, 13.6, 7.6], [9, 13.95, 9], "dark")]
+    # arms and ring thrusters
+    for side in (-1, 1):
+        def bx(x0, y0, z0, x1, y1, z1, m, g=False):
+            if side < 0:
+                return box([x0, y0, z0], [x1, y1, z1], m, g)
+            return box([16 - x1, y0, z0], [16 - x0, y1, z1], m, g)
+        e += [bx(3.6, 8.6, 6.6, 4.5, 10.4, 9.4, "trim"), bx(1.2, 9.05, 7.35, 3.6, 9.95, 8.65, "steel"),
+              bx(1.9, 8.75, 7.1, 2.5, 10.25, 8.9, "copper"),
+              # nacelle
+              bx(-4, 7.9, 5.6, 1.2, 11.1, 6.6, "trim"), bx(-4, 7.9, 9.4, 1.2, 11.1, 10.4, "trim"),
+              bx(-4, 7.9, 6.6, -3, 11.1, 9.4, "metal"), bx(0.2, 7.9, 6.6, 1.2, 11.1, 9.4, "metal"),
+              bx(-3.7, 11.1, 5.9, 0.9, 11.45, 6.5, "cyan", True), bx(-3.7, 11.1, 9.5, 0.9, 11.45, 10.1, "cyan", True),
+              bx(-3.7, 11.1, 6.5, -3.1, 11.45, 9.5, "cyan", True), bx(0.3, 11.1, 6.5, 0.9, 11.45, 9.5, "cyan", True),
+              bx(-3.7, 7.55, 5.9, 0.9, 7.9, 6.5, "cyan", True), bx(-3.7, 7.55, 9.5, 0.9, 7.9, 10.1, "cyan", True),
+              bx(-3.7, 7.55, 6.5, -3.1, 7.9, 9.5, "cyan", True), bx(0.3, 7.55, 6.5, 0.9, 7.9, 9.5, "cyan", True),
+              # fan hub and spokes
+              bx(-2.05, 9, 7.35, -0.75, 10.4, 8.65, "steel"), bx(-1.75, 10.4, 7.65, -1.05, 10.75, 8.35, "cyan", True),
+              bx(-3, 9.45, 7.75, -2.05, 9.95, 8.25, "dark"), bx(-0.75, 9.45, 7.75, 0.2, 9.95, 8.25, "dark"),
+              bx(-1.65, 9.45, 6.6, -1.15, 9.95, 7.35, "dark"), bx(-1.65, 9.45, 8.65, -1.15, 9.95, 9.4, "dark")]
+    # basket hangers and open mesh basket
+    for x in (5.1, 10.4):
+        e += [box([x, 3.2, 7.75], [x + 0.5, 5.4, 8.25], "steel")]
+    e += [box([3.9, 2.5, 3.9], [12.1, 3.2, 4.6], "trim"), box([3.9, 2.5, 11.4], [12.1, 3.2, 12.1], "trim"),
+          box([3.9, 2.5, 4.6], [4.6, 3.2, 11.4], "trim"), box([11.4, 2.5, 4.6], [12.1, 3.2, 11.4], "trim"),
+          box([4.3, -1.6, 4.3], [11.7, -1, 11.7], "dark")]
+    for i in range(5):
+        p = 4.35 + i * 1.7
+        e += [box([p, -1, 4.2], [p + 0.5, 2.5, 4.6], "steel"), box([p, -1, 11.4], [p + 0.5, 2.5, 11.8], "steel")]
+    for i in range(1, 4):
+        p = 4.35 + i * 1.7
+        e += [box([4.2, -1, p], [4.6, 2.5, p + 0.5], "steel"), box([11.4, -1, p], [11.8, 2.5, p + 0.5], "steel")]
+    for y in (-0.1, 1.2):
+        e += [box([4.1, y, 4.1], [11.9, y + 0.4, 4.45], "metal"), box([4.1, y, 11.55], [11.9, y + 0.4, 11.9], "metal"),
+              box([4.1, y, 4.45], [4.45, y + 0.4, 11.55], "metal"), box([11.55, y, 4.45], [11.9, y + 0.4, 11.55], "metal")]
     return e
 
 
@@ -215,12 +269,14 @@ def models():
             f"facing={f},lit={l}": {"model": f"{MOD}:block/{name}{'_lit' if l == 'true' else ''}", **turn}
             for f, turn in FACING.items() for l in ("false", "true")}})
         item_def(name, f"{MOD}:block/{name}")
-    atlas, baked = kit.bake({"fence_emitter": fence_emitter(True)})
+    atlas, baked = kit.bake({"fence_emitter": fence_emitter(False), "fence_emitter_top": fence_emitter(True)})
     atlas.save(ASSETS / "textures/block/fence_emitter.png")
     tex = f"{MOD}:block/fence_emitter"
-    write(ASSETS / "models/block/fence_emitter.json", {"parent": "minecraft:block/block", "textures": {"atlas": tex, "particle": tex}, "elements": baked["fence_emitter"]})
-    write(ASSETS / "blockstates/fence_emitter.json", {"variants": {"": {"model": f"{MOD}:block/fence_emitter"}}})
-    item_def("fence_emitter", f"{MOD}:block/fence_emitter")
+    for key, elements in baked.items():
+        write(ASSETS / f"models/block/{key}.json", {"parent": "minecraft:block/block", "textures": {"atlas": tex, "particle": tex}, "elements": elements})
+    write(ASSETS / "blockstates/fence_emitter.json", {"variants": {
+        "half=lower": {"model": f"{MOD}:block/fence_emitter"}, "half=upper": {"model": f"{MOD}:block/fence_emitter_top"}}})
+    item_def("fence_emitter", f"{MOD}:block/fence_emitter_top")
 
     atlas, baked = kit.bake({"drone": drone()})
     atlas.save(ASSETS / "textures/block/harvester_drone.png")
@@ -228,13 +284,36 @@ def models():
     write(ASSETS / "models/item/harvester_drone.json", {"parent": "minecraft:block/block", "textures": {"atlas": tex, "particle": tex}, "elements": baked["drone"]})
     item_def("harvester_drone", f"{MOD}:item/harvester_drone")
 
-    barrier = Image.new("RGBA", (16, 16), (0, 210, 255, 46))
-    for y in range(0, 16, 3):
-        for x in range(16):
-            barrier.putpixel((x, y), (150, 240, 255, 84))
-    barrier.save(ASSETS / "textures/block/arc_barrier.png")
-    write(ASSETS / "models/block/arc_barrier.json", {"parent": "minecraft:block/cube_all", "textures": {"all": {"sprite": f"{MOD}:block/arc_barrier", "force_translucent": True}}})
-    write(ASSETS / "blockstates/arc_barrier.json", {"variants": {"": {"model": f"{MOD}:block/arc_barrier"}}})
+    ribbon()
+
+
+def ribbon():
+    """Thin vertical ribbons of light that flow upward, on a plane through the middle of the barrier block."""
+    import math
+    size, frames = 32, 32
+    img = Image.new("RGBA", (size, size * frames))
+    strands = ((4, 1.6, 0.00, 1), (12, 2.2, 0.31, 2), (20, 1.8, 0.62, 1), (28, 2.0, 0.83, 2))
+    for f in range(frames):
+        t = f / frames
+        for base, sway, phase, speed in strands:
+            for y in range(size):
+                wave = 2 * math.pi * (y / size + speed * t + phase)
+                x = base + sway * math.sin(wave)
+                shine = 0.55 + 0.45 * math.sin(wave + 1.3)
+                for dx in (-1, 0, 1, 2):
+                    d = abs(dx - 0.5 - (x - math.floor(x) - 0.5))
+                    a_ = int(max(0, 1 - d / 1.6) * (70 + 150 * shine))
+                    if a_ > 8:
+                        px = (int(math.floor(x)) + dx) % size
+                        img.putpixel((px, f * size + y), (int(90 + 140 * shine), 235, 255, a_))
+    img.save(ASSETS / "textures/block/arc_barrier.png")
+    write(ASSETS / "textures/block/arc_barrier.png.mcmeta", {"animation": {"frametime": 2, "interpolate": True}})
+    face = {"uv": [0, 0, 16, 16], "texture": "#ribbon"}
+    write(ASSETS / "models/block/arc_barrier.json", {
+        "textures": {"ribbon": {"sprite": f"{MOD}:block/arc_barrier", "force_translucent": True}, "particle": f"{MOD}:block/arc_barrier"},
+        "elements": [{"from": [0, 0, 7.9], "to": [16, 16, 8.1], "light_emission": 15, "faces": {"north": face, "south": face}}]})
+    write(ASSETS / "blockstates/arc_barrier.json", {"variants": {
+        "axis=x": {"model": f"{MOD}:block/arc_barrier"}, "axis=z": {"model": f"{MOD}:block/arc_barrier", "y": 90}}})
 
 
 K = (24, 26, 33, 255)
@@ -358,6 +437,8 @@ def lang():
     out = {f"block.{MOD}.{k}": v for k, v in NAMES.items()} | {f"item.{MOD}.{k}": v for k, v in ITEMS.items()}
     out |= {f"book.{MOD}.page.{i + 1}": p for i, p in enumerate(PAGES)}
     out |= {
+        "gui.arcfarming.mute": "Mute", "gui.arcfarming.effects": "Effects", "gui.arcfarming.area": "Work Area",
+        "message.arcfarming.fence_on": "Fence on", "message.arcfarming.fence_off": "Fence off",
         "itemGroup.arcfarming": "Arc Farming", "gui.arcfarming.energy": "Energy", "gui.arcfarming.fluid": "Tank",
         "gui.arcfarming.grid": "Grid", "gui.arcfarming.mode": "Mode", "gui.arcfarming.mode.fe": "FE", "gui.arcfarming.mode.fuel": "Bio-Fuel",
         "gui.arcfarming.cap": "Pen Cap: %s",
@@ -413,8 +494,12 @@ def data():
           "ingredients": [mc("book"), mc("wheat_seeds"), mc("copper_ingot")], "result": {"id": f"{MOD}:guide_book", "count": 1}})
     blocks = list(MACHINES) + ["fence_emitter"]
     for name in blocks:
+        condition = {"type": "minecraft:survives_explosion"}
+        if name == "fence_emitter":
+            condition = {"type": "minecraft:all_of", "terms": [condition,
+                         {"type": "minecraft:match_block", "blocks": f"{MOD}:{name}", "state": {"half": "lower"}}]}
         write(DATA / f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1,
-              "condition": {"type": "minecraft:survives_explosion"}, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}]}],
+              "condition": condition, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}]}],
               "random_sequence": f"{MOD}:blocks/{name}"})
     write(RES / "data/minecraft/tags/block/mineable/pickaxe.json", {"values": [f"{MOD}:{b}" for b in blocks]})
 

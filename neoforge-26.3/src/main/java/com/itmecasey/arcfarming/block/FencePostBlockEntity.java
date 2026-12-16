@@ -23,6 +23,8 @@ public class FencePostBlockEntity extends BlockEntity {
     /** Barrier blocks this post has placed. */
     private final List<BlockPos> placed = new ArrayList<>();
     private int spans;
+    /** A bit per horizontal direction whose fence the player switched off. */
+    private int off;
 
     public FencePostBlockEntity(BlockPos pos, BlockState state) {
         super(ModContent.FENCE_ENTITY, pos, state);
@@ -80,12 +82,37 @@ public class FencePostBlockEntity extends BlockEntity {
         }
     }
 
+    public boolean closed(Direction side) {
+        return (off & 1 << side.get2DDataValue()) != 0;
+    }
+
+    /** Switches the fence on one side of this post and returns whether it is now on. */
+    public boolean toggle(ServerLevel level, Direction side) {
+        FencePostBlockEntity other = nearest(level, side);
+        // either post of a span may have switched it off; turning it on clears both
+        boolean wasOff = closed(side) || other != null && other.closed(side.getOpposite());
+        if (wasOff) {
+            off &= ~(1 << side.get2DDataValue());
+            if (other != null) {
+                other.off &= ~(1 << side.getOpposite().get2DDataValue());
+                other.setChanged();
+            }
+        } else {
+            off |= 1 << side.get2DDataValue();
+        }
+        rebuild(level);
+        if (other != null) {
+            other.rebuild(level);
+        }
+        return wasOff;
+    }
+
     public void rebuild(ServerLevel level) {
         List<BlockPos> wanted = new ArrayList<>();
         spans = 0;
         for (Direction direction : new Direction[] {Direction.SOUTH, Direction.EAST}) {
             FencePostBlockEntity other = nearest(level, direction);
-            if (other == null) {
+            if (other == null || closed(direction) || other.closed(direction.getOpposite())) {
                 continue;
             }
             spans++;
@@ -106,7 +133,8 @@ public class FencePostBlockEntity extends BlockEntity {
         for (BlockPos at : wanted) {
             BlockState there = level.getBlockState(at);
             if (there.isAir()) {
-                level.setBlock(at, ModContent.BARRIER.defaultBlockState(), 3);
+                Direction.Axis axis = at.getX() == worldPosition.getX() ? Direction.Axis.Z : Direction.Axis.X;
+                level.setBlock(at, ModContent.BARRIER.defaultBlockState().setValue(BarrierBlock.AXIS, axis), 3);
                 placed.add(at);
             } else if (there.is(ModContent.BARRIER)) {
                 placed.add(at);
@@ -137,6 +165,7 @@ public class FencePostBlockEntity extends BlockEntity {
         super.saveAdditional(out);
         battery.save(out, "energy");
         out.putInt("spans", spans);
+        out.putInt("off", off);
         StringBuilder text = new StringBuilder();
         placed.forEach(p -> text.append(p.asLong()).append(';'));
         out.putString("placed", text.toString());
@@ -147,6 +176,7 @@ public class FencePostBlockEntity extends BlockEntity {
         super.loadAdditional(input);
         battery.load(input, "energy");
         spans = input.getIntOr("spans", 0);
+        off = input.getIntOr("off", 0);
         placed.clear();
         for (String entry : input.getStringOr("placed", "").split(";")) {
             if (!entry.isEmpty()) {

@@ -214,7 +214,7 @@ public final class Showcase {
     private static void posts(ServerLevel level, BlockPos center, int r) {
         for (int x = -r; x <= r; x += 2 * r) {
             for (int z = -r; z <= r; z += 2 * r) {
-                level.setBlock(center.offset(x, 0, z), ModContent.FENCE.defaultBlockState(), 3);
+                com.itmecasey.arcfarming.block.FencePostBlock.place(level, center.offset(x, 0, z));
             }
         }
     }
@@ -347,7 +347,11 @@ public final class Showcase {
             floor(level, at(3), 6, Blocks.DIRT);
         }
         if (level.getBlockEntity(at(2)) instanceof MachineBlockEntity planter) {
-            planter.setItem(0, new ItemStack(Items.WHEAT_SEEDS, 64));
+            Item[] crops = {Items.WHEAT_SEEDS, Items.CARROT, Items.POTATO, Items.BEETROOT_SEEDS, Items.WHEAT_SEEDS,
+                    Items.CARROT, Items.POTATO, Items.BEETROOT_SEEDS, Items.WHEAT_SEEDS};
+            for (int slot = 0; slot < crops.length; slot++) {
+                planter.setItem(slot, new ItemStack(crops[slot], 64));
+            }
         }
         if (level.getBlockEntity(at(3)) instanceof MachineBlockEntity pylon) {
             pylon.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 16_000), false);

@@ -75,8 +75,8 @@ public final class Ranch {
             }
             if (did) {
                 Logic.event("ranched", level, pos, animal, 1);
-                Logic.effect(level, "pulse", animal.position().add(0, 0.6, 0), 1.2F, 20);
-                Logic.sound(level, pos, "rancher");
+                Logic.effect(m, level, "pulse", animal.position().add(0, 0.6, 0), 1.2F, 20);
+                Logic.sound(m, level, pos, "rancher");
                 return;
             }
         }
@@ -112,9 +112,9 @@ public final class Ranch {
                     first.setInLove(null);
                     second.setInLove(null);
                     Logic.event("bred", level, pos, first, 2);
-                    Logic.effect(level, "orbs", first.position().add(0, 1.2, 0), 0.6F, 30);
-                    Logic.effect(level, "orbs", second.position().add(0, 1.2, 0), 0.6F, 30);
-                    Logic.sound(level, pos, "breeder");
+                    Logic.effect(m, level, "orbs", first.position().add(0, 1.2, 0), 0.6F, 30);
+                    Logic.effect(m, level, "orbs", second.position().add(0, 1.2, 0), 0.6F, 30);
+                    Logic.sound(m, level, pos, "breeder");
                     return;
                 }
             }
@@ -142,10 +142,13 @@ public final class Ranch {
             baby.teleportTo(goal.x, goal.y, goal.z);
             baby.fallDistance = 0;
             Logic.event("separated", level, pos, baby, 1);
-            ArcEffects.preset("tether").color(Logic.CYAN).life(25).light(0).silent()
-                    .from(Anchor.center(pos)).to(Anchor.middle(baby)).play(level);
-            Logic.effect(level, "pulse", from, 0.8F, 15);
-            Logic.sound(level, pos, "mob_separator");
+            if (m.effects) {
+                // a straight beam from above the machine: the tether preset sags into the ground
+                ArcEffects.beam("straight", "tether").color(Logic.CYAN).life(25).light(0).silent()
+                        .from(Anchor.at(Vec3.atBottomCenterOf(pos).add(0, 1.25, 0))).to(Anchor.on(baby, 0.5, 0.8, 0.5)).play(level);
+            }
+            Logic.effect(m, level, "pulse", from, 0.8F, 15);
+            Logic.sound(m, level, pos, "mob_separator");
             return;
         }
     }

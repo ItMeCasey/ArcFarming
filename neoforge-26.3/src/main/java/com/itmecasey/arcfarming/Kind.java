@@ -4,7 +4,7 @@ import com.itmecasey.arcfarming.Rules.Area;
 
 /** The eight machines that share one block entity: their area, slots, power and tank. */
 public enum Kind {
-    PLANTER("planter", Area.FIELD, 18, 100_000, 40, 0),
+    PLANTER("planter", Area.FIELD, 9, 100_000, 40, 0),
     HARVESTER("harvester", Area.FIELD, 27, 100_000, 60, 0),
     RANCHER("rancher", Area.RANCH, 18, 150_000, 80, 8_000),
     BREEDER("breeder", Area.PEN, 18, 80_000, 50, 0),

@@ -1,7 +1,11 @@
 {
   "variants": {
-    "": {
+    "axis=x": {
       "model": "arcfarming:block/arc_barrier"
+    },
+    "axis=z": {
+      "model": "arcfarming:block/arc_barrier",
+      "y": 90
     }
   }
 }

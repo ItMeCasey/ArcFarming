@@ -83,8 +83,17 @@ public final class Logic {
         ScriptEvents.fire(new ScriptEvents.Event(name, level.dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ(), subject, count));
     }
 
-    public static void effect(ServerLevel level, String preset, Vec3 at, float radius, int life) {
+    public static void effect(MachineBlockEntity m, ServerLevel level, String preset, Vec3 at, float radius, int life) {
+        if (!m.effects) {
+            return;
+        }
         ArcEffects.preset(preset).color(CYAN).radius(radius).life(life).light(0).silent().from(Anchor.at(at)).at(at).play(level);
+    }
+
+    public static void sound(MachineBlockEntity m, ServerLevel level, BlockPos pos, String name) {
+        if (!m.mute) {
+            sound(level, pos, name);
+        }
     }
 
     public static void sound(ServerLevel level, BlockPos pos, String name) {
