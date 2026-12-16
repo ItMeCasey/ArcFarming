@@ -1,7 +1,13 @@
 package com.itmecasey.arcfarming;
 
 import com.itmecasey.arcdriller.Augments;
+import com.itmecasey.arcfarming.compat.ScriptReads;
 import com.itmecasey.arcfarming.menu.MachineMenu;
+import com.itmecasey.arcfarming.script.ArcApi;
+import com.itmecasey.arcfarming.script.KubeJsBridge;
+import com.itmecasey.arcfarming.script.ModJsBridge;
+import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
+import java.nio.file.Path;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import com.itmecasey.barelycore.api.fluid.BarelyCoreFluid;
 import com.itmecasey.barelycore.api.fluid.BarelyCoreFluids;
@@ -28,7 +34,7 @@ public final class ArcFarming {
     private ArcFarming() {
     }
 
-    public static void init() {
+    public static void init(Path gameDir) {
         FarmConfig.register();
         bioFuel = BarelyCoreFluids.registerWithoutBucket(ModInfo.ID, "bio_fuel", 0x5FD35A);
         register(Registries.SOUND_EVENT, Names.SOUNDS, name -> ModContent.sounds().get(name));
@@ -48,6 +54,16 @@ public final class ArcFarming {
         BarelyCoreStorages.exposeEnergy(() -> ModContent.FENCE_ENTITY, (post, side) -> post.battery());
         BarelyCoreStorages.exposeItems(() -> ModContent.MACHINE_ENTITY, (machine, side) -> machine);
         BarelyCoreStorages.exposeFluids(() -> ModContent.MACHINE_ENTITY, (machine, side) -> machine.tank());
+
+        // optional scripting: the ArcFarming global for ModJS, and a helper script for KubeJS
+        BarelyCoreEvents.serverStarted(server -> ArcApi.read(new ScriptReads(server)));
+        BarelyCoreEvents.serverStopping(server -> ArcApi.read(null));
+        if (BarelyCoreMods.isLoaded("modjs")) {
+            ModJsBridge.install();
+        }
+        if (BarelyCoreMods.isLoaded("kubejs")) {
+            KubeJsBridge.install(gameDir);
+        }
 
         BarelyCoreEvents.playerJoin(player -> {
             String tag = "arcfarming.guide_book";

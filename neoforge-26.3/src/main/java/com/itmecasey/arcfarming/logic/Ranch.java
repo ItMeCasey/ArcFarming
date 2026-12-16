@@ -74,6 +74,7 @@ public final class Ranch {
                 }
             }
             if (did) {
+                Logic.event("ranched", level, pos, animal, 1);
                 Logic.effect(level, "pulse", animal.position().add(0, 0.6, 0), 1.2F, 20);
                 Logic.sound(level, pos, "rancher");
                 return;
@@ -110,6 +111,7 @@ public final class Ranch {
                     m.setChanged();
                     first.setInLove(null);
                     second.setInLove(null);
+                    Logic.event("bred", level, pos, first, 2);
                     Logic.effect(level, "orbs", first.position().add(0, 1.2, 0), 0.6F, 30);
                     Logic.effect(level, "orbs", second.position().add(0, 1.2, 0), 0.6F, 30);
                     Logic.sound(level, pos, "breeder");
@@ -139,6 +141,7 @@ public final class Ranch {
             baby.getNavigation().stop();
             baby.teleportTo(goal.x, goal.y, goal.z);
             baby.fallDistance = 0;
+            Logic.event("separated", level, pos, baby, 1);
             ArcEffects.preset("tether").color(Logic.CYAN).life(25).light(0).silent()
                     .from(Anchor.center(pos)).to(Anchor.middle(baby)).play(level);
             Logic.effect(level, "pulse", from, 0.8F, 15);

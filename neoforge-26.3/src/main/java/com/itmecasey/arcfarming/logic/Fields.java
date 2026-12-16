@@ -80,6 +80,7 @@ public final class Fields {
                             return;
                         }
                         level.setBlock(at, placed, 3);
+                        Logic.event("planted", level, at, placed, 1);
                         seed.shrink(1);
                         Logic.effect(level, "pulse", Vec3.atBottomCenterOf(at), 0.6F, 15);
                         Logic.sound(level, pos, "planter");
@@ -140,6 +141,7 @@ public final class Fields {
                         return;
                     }
                     take(level, pos, m, cut);
+                    Logic.event("harvested", level, at, state, cut.size());
                     Logic.effect(level, "shockwave", Vec3.atCenterOf(pos).add(0, 0.7, 0), m.size() / 2.0F + 0.5F, 25);
                     Logic.sound(level, pos, "harvester");
                     return;

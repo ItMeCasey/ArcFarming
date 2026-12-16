@@ -1,0 +1,101 @@
+package com.itmecasey.arcfarming.compat.jei;
+
+import com.itmecasey.arcfarming.ModContent;
+import com.itmecasey.arcfarming.compat.ViewerData;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+
+/** JEI: the Bio-Reactor's processes and item info. Only JEI loads this class. */
+@JeiPlugin
+public class FarmJeiPlugin implements IModPlugin {
+    private static final IRecipeType<ViewerData.Page> TYPE = IRecipeType.create(ViewerData.CATEGORY, ViewerData.Page.class);
+
+    @Override
+    public Identifier getPluginUid() {
+        return ModContent.id("jei");
+    }
+
+    @Override
+    public void registerCategories(IRecipeCategoryRegistration registration) {
+        registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()));
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        registration.addRecipes(TYPE, ViewerData.pages());
+        for (String name : ViewerData.infoItems()) {
+            registration.addItemStackInfo(new ItemStack(ModContent.items().get(name)), ViewerData.info(name));
+        }
+    }
+
+    @Override
+    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addCraftingStation(TYPE, ViewerData.station());
+    }
+
+    private static final class Category implements IRecipeCategory<ViewerData.Page> {
+        private final IDrawable icon;
+
+        Category(IGuiHelper gui) {
+            this.icon = gui.createDrawableItemLike(ViewerData.station());
+        }
+
+        @Override
+        public IRecipeType<ViewerData.Page> getRecipeType() {
+            return TYPE;
+        }
+
+        @Override
+        public Component getTitle() {
+            return ViewerData.title();
+        }
+
+        @Override
+        public int getWidth() {
+            return ViewerData.WIDTH;
+        }
+
+        @Override
+        public int getHeight() {
+            return ViewerData.HEIGHT;
+        }
+
+        @Override
+        public IDrawable getIcon() {
+            return icon;
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, ViewerData.Page page, IFocusGroup focuses) {
+            for (int i = 0; i < page.inputs().size(); i++) {
+                builder.addInputSlot((i == 0 ? ViewerData.FIRST_X : ViewerData.SECOND_X) + 1, ViewerData.SLOT_Y + 1)
+                        .setStandardSlotBackground().addItemStacks(page.inputs().get(i));
+            }
+            builder.addOutputSlot(ViewerData.OUTPUT_X + 1, ViewerData.SLOT_Y + 1).setStandardSlotBackground().add(page.output());
+        }
+
+        @Override
+        public void createRecipeExtras(IRecipeExtrasBuilder builder, ViewerData.Page page, IFocusGroup focuses) {
+            builder.addRecipeArrowWidget().setPosition(58, ViewerData.SLOT_Y + 1);
+            builder.addText(page.text(), ViewerData.WIDTH - ViewerData.FIRST_X, 10).setPosition(ViewerData.FIRST_X, ViewerData.TEXT_Y);
+        }
+
+        @Override
+        public Identifier getIdentifier(ViewerData.Page page) {
+            return page.id();
+        }
+    }
+}

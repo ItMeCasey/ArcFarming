@@ -6,7 +6,10 @@ import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.ModContent;
 import com.itmecasey.arcfarming.Rules;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
+import com.itmecasey.arcfarming.script.ScriptEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -62,6 +65,22 @@ public final class Logic {
                 drop.setItem(left);
             }
         }
+    }
+
+    static void event(String name, ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, int count) {
+        if (ScriptEvents.heard(name)) {
+            fire(name, level, pos, BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), count);
+        }
+    }
+
+    static void event(String name, ServerLevel level, BlockPos pos, Entity entity, int count) {
+        if (ScriptEvents.heard(name)) {
+            fire(name, level, pos, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString(), count);
+        }
+    }
+
+    private static void fire(String name, ServerLevel level, BlockPos pos, String subject, int count) {
+        ScriptEvents.fire(new ScriptEvents.Event(name, level.dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ(), subject, count));
     }
 
     public static void effect(ServerLevel level, String preset, Vec3 at, float radius, int life) {

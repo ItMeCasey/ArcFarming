@@ -32,6 +32,16 @@ public class FencePostBlockEntity extends BlockEntity {
         return battery;
     }
 
+    /** The spans this post owns. */
+    public int spans() {
+        return spans;
+    }
+
+    /** True while this post keeps a barrier up. */
+    public boolean active() {
+        return !placed.isEmpty();
+    }
+
     /** The nearest post in a direction within the span limit, or null. */
     public FencePostBlockEntity nearest(ServerLevel level, Direction direction) {
         for (int i = 1; i <= FarmConfig.fenceSpan.get(); i++) {

@@ -12,7 +12,7 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 public final class NeoForgeEntry {
     public NeoForgeEntry() {
         NeoForgeMod.enableMilkFluid(); // core-bypass: the Rancher's tank holds milk, which only the loader can switch on
-        ArcFarming.init();
+        ArcFarming.init(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get());
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             FarmClient.init();
         }
