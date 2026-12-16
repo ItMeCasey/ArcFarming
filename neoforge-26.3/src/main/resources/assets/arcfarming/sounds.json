@@ -2,64 +2,64 @@
   "planter": {
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event"
+        "name": "arcfarming:planter",
+        "volume": 0.6
       }
     ]
   },
   "harvester": {
     "sounds": [
       {
-        "name": "minecraft:block.beacon.power_select",
-        "type": "event"
+        "name": "arcfarming:harvester",
+        "volume": 0.6
       }
     ]
   },
   "rancher": {
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event"
+        "name": "arcfarming:rancher",
+        "volume": 0.6
       }
     ]
   },
   "breeder": {
     "sounds": [
       {
-        "name": "minecraft:block.note_block.chime",
-        "type": "event"
+        "name": "arcfarming:breeder",
+        "volume": 0.6
       }
     ]
   },
   "mob_separator": {
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event"
+        "name": "arcfarming:mob_separator",
+        "volume": 0.6
       }
     ]
   },
   "hydro_pylon": {
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event"
+        "name": "arcfarming:hydro_pylon",
+        "volume": 0.6
       }
     ]
   },
   "bio_reactor": {
     "sounds": [
       {
-        "name": "minecraft:block.brewing_stand.brew",
-        "type": "event"
+        "name": "arcfarming:bio_reactor",
+        "volume": 0.6
       }
     ]
   },
   "drone_dock": {
     "sounds": [
       {
-        "name": "minecraft:block.note_block.bit",
-        "type": "event"
+        "name": "arcfarming:drone_dock",
+        "volume": 0.6
       }
     ]
   },
@@ -74,8 +74,8 @@
   "wand": {
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.hit",
-        "type": "event"
+        "name": "arcfarming:wand",
+        "volume": 0.6
       }
     ]
   }
