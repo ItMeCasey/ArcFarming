@@ -288,7 +288,7 @@ def models():
 
 
 def ribbon():
-    """One wide ribbon of light, two blocks tall in all, flowing sideways. Each barrier cell draws its half of it."""
+    """A sheet of light as tall as the posts: darker edges of varying thickness, a clear middle, and a slight wave traveling along it."""
     import math
     size, frames = 32, 32
     halves = {"top": Image.new("RGBA", (size, size * frames)), "bottom": Image.new("RGBA", (size, size * frames))}
@@ -296,18 +296,21 @@ def ribbon():
         t = f / frames
         for x in range(size):
             wave = 2 * math.pi * (x / size - t)
-            middle = size
-            half = 7
+            sway = 1.6 * math.sin(wave)
+            top = 2.0 + sway
+            bottom = size * 2 - 2.0 + sway
+            top_edge = 5.5 + 2.2 * math.sin(wave + 1.3) + 1.0 * math.sin(2 * wave + 0.4)
+            bottom_edge = 5.5 + 2.2 * math.sin(wave + 3.6) + 1.0 * math.sin(2 * wave + 2.1)
             for y in range(size * 2):
-                d = abs(y + 0.5 - middle) / half
-                if d >= 1:
+                p = y + 0.5
+                if p < top or p > bottom:
                     continue
-                edge = d ** 6
-                # one dash of light per lane, so all the motion is along the band
-                lane = (y - (size - 7)) // 3
-                shine = (0.5 + 0.5 * math.sin(wave + lane * 2.4)) ** 2
-                alpha = int(58 + 55 * shine + 120 * edge * (1 - max(0, d - 0.9) * 9))
-                color = (int(60 + 150 * max(edge, shine * 0.5)), 230, 255, max(0, min(230, alpha)))
+                # 1 at the rim, falling to 0 where the edge gives way to the clear middle
+                edge = max(0.0, 1 - (p - top) / top_edge, 1 - (bottom - p) / bottom_edge) ** 1.3
+                ripple = 0.5 + 0.5 * math.sin(wave + 1.1 * math.sin(y * 0.098))
+                clear = 34 + 34 * ripple
+                alpha = int(clear + (215 - clear) * edge)
+                color = (int(130 - 125 * edge), int(232 - 100 * edge), int(255 - 70 * edge), alpha)
                 part = "top" if y < size else "bottom"
                 halves[part].putpixel((x, f * size + y % size), color)
     for part, img in halves.items():
