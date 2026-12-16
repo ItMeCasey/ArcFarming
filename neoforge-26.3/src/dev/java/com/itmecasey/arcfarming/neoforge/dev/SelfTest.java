@@ -109,7 +109,7 @@ public final class SelfTest {
         Animal animal = type.create(level, EntitySpawnReason.TRIGGERED);
         animal.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         animal.setNoAi(true);
-        animal.setNoGravity(true);
+        animal.setNoGravity(!(type == EntityTypes.COW && pos.equals(AT.east())));
         level.addFreshEntity(animal);
         return animal;
     }
@@ -218,7 +218,17 @@ public final class SelfTest {
         baby.setAge(-24000);
         separator.dropPoint = AT.offset(6, 0, 6);
         Ranch.separator(level, AT, separator);
-        check("separator moves a baby to the drop point", baby.blockPosition().equals(AT.offset(6, 1, 6)));
+        check("separator picks a baby up without moving it", baby.getUUID().equals(separator.target) && baby.blockPosition().equals(AT.east()));
+        Ranch.glide(level, AT, separator);
+        for (int i = 0; i < 14; i++) {
+            Ranch.glide(level, AT, separator);
+        }
+        check("the baby is in the air partway", !baby.blockPosition().equals(AT.offset(6, 1, 6)) && baby.getY() > AT.getY() + 0.5);
+        for (int i = 0; i < 80 && separator.target != null; i++) {
+            Ranch.glide(level, AT, separator);
+        }
+        check("separator glides a baby to the drop point", baby.blockPosition().equals(AT.offset(6, 1, 6)));
+        check("the baby has its gravity back", !baby.isNoGravity());
 
         clear(level);
         FencePostBlock.place(level, AT);

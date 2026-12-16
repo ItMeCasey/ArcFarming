@@ -423,19 +423,19 @@ def guide_book():
 
 
 PAGES = [
-    "Arc Farming\n\nEvery machine works in a square with the machine at its center. Feed it FE and it starts.",
-    "Power\n\nAny FE source works. The Bio-Reactor and Arc Driller's Arc Generator both make FE.",
+    "Arc Farming\n\nEvery machine works in a square field, centered on it unless you move it. Feed it FE and it starts.",
+    "Power and settings\n\nAny FE source works. The menu button in a machine's GUI opens its side config, its work area and its settings.",
     "Chips\n\nEach machine has three chip slots. Arc Driller's Range, Speed and Fortune chips fit; a stack of chips is one tier a chip, up to 5.",
-    "Arc Planter\n\nPlants seeds, saplings and other plants from its slots on any spot in its field where they can grow.",
+    "Arc Planter\n\nIts nine slots are the nine parts of its field, northwest first. Each part is planted with what is in its slot.",
     "Arc Harvester\n\nBreaks mature crops and fells whole trees. Leaves placed by a player are left alone.\n\nA Replant Chip puts the seed straight back.",
     "Arc Hydro-Pylon\n\nKeeps farmland wet and slowly tills dirt. Give it water buckets or pipe water in.",
     "Arc Rancher\n\nShears sheep, milks cows into its tank, collects eggs and scutes and brushes armadillos.",
-    "Arc Breeder\n\nFeeds pairs of animals from its slots until the Pen Cap set in its screen is reached.",
-    "Arc Mob Separator\n\nMoves baby animals out of its field. Sneak-click it with the Livestock Wand, then sneak-click the block they should go to.",
-    "Arc Bio-Reactor\n\nBurns compostable items into FE, or refines them into Bio-Fuel. The Mode button switches. Empty canisters fill in fuel mode and burn in FE mode.",
+    "Arc Breeder\n\nFeeds pairs of animals from its slots until the Pen Cap in its settings is reached.",
+    "Arc Mob Separator\n\nGlides baby animals out of its field. Sneak-click it with the Livestock Wand, then sneak-click the block they should go to.",
+    "Arc Bio-Reactor\n\nBurns compostable items into FE, or refines them into Bio-Fuel. Pick which in its settings. Empty canisters fill in fuel mode and burn in FE mode.",
     "Drone Dock\n\nFlies a drone that collects drops in its field and unloads into an inventory next to the dock.",
-    "Arc Fence Emitter\n\nPosts in a straight line, up to 16 blocks apart, link with a barrier. You walk through it. Animals and monsters do not.",
-    "Livestock Wand\n\nSneak-click a machine to inspect it. Sneak-click a Harvester and then a Planter to link them: seeds go back and the same crop is replanted.",
+    "Arc Fence Emitter\n\nPosts in a straight line, up to 16 blocks apart, link with a barrier. You walk through it. Animals and monsters do not.\n\nSneak-click a side of a post to switch that side off or on.",
+    "Livestock Wand\n\nSneak-click a machine to inspect it. Sneak-click a Harvester and then a Planter to link them: harvested seeds go back into the Planter.",
     "Extras\n\nA Magnet Chip pulls drops in the field into the machine.\n\nFertilizer Pellets in a Harvester or Hydro-Pylon speed up growing plants.",
 ]
 

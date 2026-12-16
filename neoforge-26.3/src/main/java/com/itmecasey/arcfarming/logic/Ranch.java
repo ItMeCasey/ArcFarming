@@ -125,6 +125,11 @@ public final class Ranch {
         return animal.getAge() == 0 && !animal.isBaby() && !animal.isInLove() && animal.canFallInLove();
     }
 
+    /** Blocks a gliding baby covers in a tick. */
+    private static final double GLIDE_SPEED = 0.3;
+    /** How high above the straight line the middle of a glide rises, to clear fences. */
+    private static final double GLIDE_LIFT = 1.6;
+
     public static void separator(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
         if (m.dropPoint == null) {
             m.running = false;
@@ -137,19 +142,50 @@ public final class Ranch {
                 m.running = false;
                 return;
             }
-            Vec3 from = baby.position();
+            m.target = baby.getUUID();
+            m.glideFrom = baby.position();
+            m.cursor = 0;
             baby.getNavigation().stop();
-            baby.teleportTo(goal.x, goal.y, goal.z);
-            baby.fallDistance = 0;
-            Logic.event("separated", level, pos, baby, 1);
-            if (m.effects) {
-                // a straight beam from above the machine: the tether preset sags into the ground
-                ArcEffects.beam("straight", "tether").color(Logic.CYAN).life(25).light(0).silent()
-                        .from(Anchor.at(Vec3.atBottomCenterOf(pos).add(0, 1.25, 0))).to(Anchor.on(baby, 0.5, 0.8, 0.5)).play(level);
-            }
-            Logic.effect(m, level, "pulse", from, 0.8F, 15);
+            baby.setNoGravity(true);
+            Logic.effect(m, level, "pulse", baby.position(), 0.8F, 15);
             Logic.sound(m, level, pos, "mob_separator");
             return;
         }
+    }
+
+    /** One tick of carrying the baby the Separator picked, along an arc to the drop point. */
+    public static void glide(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
+        if (!(level.getEntity(m.target) instanceof Animal baby) || !baby.isAlive() || m.dropPoint == null || m.glideFrom == null) {
+            release(level, m);
+            return;
+        }
+        Vec3 goal = Vec3.atBottomCenterOf(m.dropPoint.above());
+        int ticks = Math.max(10, (int) Math.ceil(m.glideFrom.distanceTo(goal) / GLIDE_SPEED));
+        m.cursor++;
+        double t = Math.min(1, m.cursor / (double) ticks);
+        double eased = t * t * (3 - 2 * t);
+        Vec3 at = m.glideFrom.lerp(goal, eased).add(0, GLIDE_LIFT * Math.sin(Math.PI * eased), 0);
+        baby.teleportTo(at.x, at.y, at.z);
+        baby.setDeltaMovement(Vec3.ZERO);
+        baby.fallDistance = 0;
+        if (m.effects && m.cursor % 20 == 1) {
+            // a straight beam from above the machine: the tether preset's own path sags into the ground
+            ArcEffects.beam("straight", "tether").color(Logic.CYAN).life(Math.min(21, ticks - m.cursor + 2)).light(0).silent()
+                    .from(Anchor.at(Vec3.atBottomCenterOf(pos).add(0, 1.25, 0))).to(Anchor.on(baby, 0.5, 0.8, 0.5)).play(level);
+        }
+        if (t >= 1) {
+            Logic.event("separated", level, pos, baby, 1);
+            release(level, m);
+        }
+    }
+
+    /** Lets go of the baby being carried, if there is one. */
+    public static void release(ServerLevel level, MachineBlockEntity m) {
+        if (m.target != null && level.getEntity(m.target) instanceof Animal baby) {
+            baby.setNoGravity(false);
+        }
+        m.target = null;
+        m.glideFrom = null;
+        m.cursor = 0;
     }
 }

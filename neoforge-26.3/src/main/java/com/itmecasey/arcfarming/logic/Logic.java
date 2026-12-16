@@ -29,6 +29,11 @@ public final class Logic {
             case REACTOR -> Reactor.tick(level, pos, m);
             case DOCK -> Dock.tick(level, pos, m);
             default -> {
+                if (m.kind == Kind.SEPARATOR && m.target != null) {
+                    m.running = true;
+                    Ranch.glide(level, pos, m);
+                    return;
+                }
                 if ((level.getGameTime() + pos.asLong()) % Rules.interval(m.tier("speed")) != 0) {
                     return;
                 }

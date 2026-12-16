@@ -76,6 +76,8 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
     public int work;
     public int cursor;
     @Nullable public UUID target;
+    /** Where the baby a Separator is carrying was picked up. */
+    @Nullable public net.minecraft.world.phys.Vec3 glideFrom;
     private int clientSize = -1;
     /** For each resource, two bits a face by {@link Direction#get3DDataValue}: an index into {@link Resource#states}. */
     public final int[] sides = new int[Resource.values().length];
@@ -412,6 +414,9 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
         if (kind == Kind.DOCK && level instanceof ServerLevel server) {
             Dock.remove(server, pos);
         }
+        if (kind == Kind.SEPARATOR && level instanceof ServerLevel server) {
+            com.itmecasey.arcfarming.logic.Ranch.release(server, this);
+        }
     }
 
     @Override
@@ -423,6 +428,10 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
             tank.save(out, "tank");
         }
         out.putBoolean("grid", showGrid);
+        if (kind == Kind.SEPARATOR && target != null && glideFrom != null) {
+            out.putString("carrying", target.toString());
+            out.store("glide_from", net.minecraft.world.phys.Vec3.CODEC, glideFrom);
+        }
         out.putBoolean("fuel_mode", fuelMode);
         out.putBoolean("running", running);
         out.putInt("pen_cap", penCap);
@@ -460,6 +469,11 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
             tank.load(input, "tank");
         }
         showGrid = input.getBooleanOr("grid", true);
+        String carrying = input.getStringOr("carrying", "");
+        if (!carrying.isEmpty()) {
+            target = UUID.fromString(carrying);
+            glideFrom = input.read("glide_from", net.minecraft.world.phys.Vec3.CODEC).orElse(null);
+        }
         fuelMode = input.getBooleanOr("fuel_mode", false);
         running = input.getBooleanOr("running", false);
         penCap = input.getIntOr("pen_cap", FarmConfig.defaultPenCap.get());
