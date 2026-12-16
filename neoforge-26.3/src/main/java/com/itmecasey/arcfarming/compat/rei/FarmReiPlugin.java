@@ -32,6 +32,11 @@ import net.minecraft.world.item.ItemStack;
 public class FarmReiPlugin implements REIClientPlugin {
     private static final CategoryIdentifier<PageDisplay> ID = CategoryIdentifier.of(ViewerData.CATEGORY);
 
+    /** Opens the Bio-Reactor category, for the dev client's screenshots. */
+    public static void show() {
+        me.shedaniel.rei.api.client.view.ViewSearchBuilder.builder().addCategory(ID).open();
+    }
+
     @Override
     public void registerCategories(CategoryRegistry registry) {
         registry.add(new Category());

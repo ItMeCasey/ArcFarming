@@ -15,6 +15,7 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.network.chat.Component;
+import java.util.List;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -22,6 +23,18 @@ import net.minecraft.world.item.ItemStack;
 @JeiPlugin
 public class FarmJeiPlugin implements IModPlugin {
     private static final IRecipeType<ViewerData.Page> TYPE = IRecipeType.create(ViewerData.CATEGORY, ViewerData.Page.class);
+
+    private static mezz.jei.api.runtime.IJeiRuntime runtime;
+
+    @Override
+    public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime available) {
+        runtime = available;
+    }
+
+    /** Opens the Bio-Reactor category, for the dev client's screenshots. */
+    public static void show() {
+        runtime.getRecipesGui().showTypes(List.of(TYPE));
+    }
 
     @Override
     public Identifier getPluginUid() {
