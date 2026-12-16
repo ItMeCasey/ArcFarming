@@ -22,10 +22,10 @@ Recipes and block drops are datapack JSON, so datapacks and scripts can add, cha
 ## Scripting
 
 ```js
-ArcFarming.on('harvested', e => console.log(e.subject + ' x' + e.count))
+ArcFarming.on('harvested', e => console.log(e.subject() + ' x' + e.count()))
 ArcFarming.machineAt('minecraft:overworld', 0, 64, 0)
 ```
 
-Events: `planted`, `harvested`, `ranched`, `bred`, `separated`. Each has `dimension`, `x`, `y`, `z`, `subject`, `count`.
+Events: `planted`, `harvested`, `ranched`, `bred`, `separated`. Each has `dimension()`, `x()`, `y()`, `z()`, `subject()`, `count()`.
 
 Reads: `machines()`, `fieldSize(machine, rangeTier)`, `machineAt(dimension, x, y, z)`, `fenceAt(dimension, x, y, z)`.
