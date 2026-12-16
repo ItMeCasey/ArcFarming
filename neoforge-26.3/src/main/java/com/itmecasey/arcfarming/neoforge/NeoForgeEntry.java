@@ -16,6 +16,14 @@ public final class NeoForgeEntry {
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             FarmClient.init();
         }
+        if (System.getenv("ARCFARMING_SHOWCASE") != null) {
+            try {
+                Class.forName("com.itmecasey.arcfarming.neoforge.dev.Showcase").getMethod("install", boolean.class)
+                        .invoke(null, FMLEnvironment.getDist() == Dist.CLIENT);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("ARCFARMING_SHOWCASE is set but the showcase is not in this build (run with -PdevTools)", e);
+            }
+        }
         if (System.getenv("MOD_SELFTEST") != null) {
             try {
                 Class.forName("com.itmecasey.arcfarming.neoforge.dev.SelfTest").getMethod("install").invoke(null);
