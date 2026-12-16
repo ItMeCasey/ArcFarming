@@ -278,6 +278,19 @@ def models():
     ribbon()
     (ASSETS / "textures/misc").mkdir(parents=True, exist_ok=True)
     Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(ASSETS / "textures/misc/white.png")
+    for size in range(3, 18, 2):
+        px = 16
+        grid = Image.new("RGBA", (size * px, size * px), (0, 210, 255, 24))
+        for i in range(size * px):
+            for cell in range(size):
+                for line in (cell * px, cell * px + px - 1):
+                    grid.putpixel((line, i), (0, 210, 255, 128))
+                    grid.putpixel((i, line), (0, 210, 255, 128))
+        middle = size // 2 * px
+        for x in range(middle, middle + px):
+            for y in range(middle, middle + px):
+                grid.putpixel((x, y), (0, 0, 0, 0))
+        grid.save(ASSETS / f"textures/misc/grid_{size}.png")
 
 
 def ribbon():

@@ -7,10 +7,8 @@ import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.barelycore.api.client.overlay.BlockOverlays;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -88,20 +86,11 @@ public final class FieldOverlay {
         }
     }
 
+    /** The whole grid is one textured quad on the ground: an outline per cell costs far more to draw. */
     private static BlockOverlays.Definition grid(BlockPos center, int size) {
-        Set<BlockPos> cells = new HashSet<>();
-        int r = size / 2;
-        for (int x = -r; x <= r; x++) {
-            for (int z = -r; z <= r; z++) {
-                // Core draws a limited number of cells a frame, so a big field shows its border only
-                boolean border = Math.abs(x) == r || Math.abs(z) == r;
-                if ((x != 0 || z != 0) && (size <= 9 || border)) {
-                    cells.add(center.offset(x, -1, z));
-                }
-            }
-        }
-        List<BlockOverlays.Element> elements = List.of(new BlockOverlays.OutlineGroup(cells, 0x8000D2FF, 0x1800D2FF, false));
-        return new BlockOverlays.Definition(center, Direction.UP, Vec3.ZERO, 64, state -> true, (level, at) -> elements);
+        List<BlockOverlays.Element> elements = List.of(
+                new BlockOverlays.Texture(ModContent.id("textures/misc/grid_" + size + ".png"), size, size, 0xFFFFFFFF));
+        return new BlockOverlays.Definition(center, Direction.UP, new Vec3(0, -0.99, 0), 64, state -> true, (level, at) -> elements);
     }
 
     /** What each slot grows, as the item to draw: the produce where the seed is not the crop. */

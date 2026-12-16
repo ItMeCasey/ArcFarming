@@ -1,7 +1,5 @@
 package com.itmecasey.arcfarming.logic;
 
-import com.itmecasey.arceffects.api.Anchor;
-import com.itmecasey.arceffects.api.ArcEffects;
 import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.ModContent;
 import com.itmecasey.arcfarming.Rules;
@@ -93,12 +91,11 @@ public final class Logic {
         if (!m.effects) {
             return;
         }
-        if (preset.equals("orbs")) {
-            // ordinary particles: the Arc Effects orbs cost over half the frame rate with a few machines running
-            level.sendParticles(new DustParticleOptions(CYAN, 0.9F), at.x, at.y, at.z, 8, radius * 0.4, radius * 0.35, radius * 0.4, 0);
-            return;
-        }
-        ArcEffects.preset(preset).color(CYAN).radius(radius).life(life).light(0).silent().from(Anchor.at(at)).at(at).play(level);
+        // Ordinary particles. Arc Effects presets are rebuilt on the CPU every frame, and a few machines playing them all
+        // the time cost most of the frame rate; its beams are kept for the Separator, which plays one now and then.
+        int count = preset.equals("dissolve") ? 6 : 10;
+        double spread = radius * 0.4;
+        level.sendParticles(new DustParticleOptions(CYAN, 0.9F), at.x, at.y, at.z, count, spread, spread, spread, 0);
     }
 
     public static void sound(MachineBlockEntity m, ServerLevel level, BlockPos pos, String name) {
