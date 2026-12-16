@@ -28,6 +28,7 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
     private static final float HEIGHT = 2.0F;
     /** Where the sheet meets a post, out from the post's center. */
     private static final float POST = 0.29F;
+    private static final int MIDDLE_ROWS = 6;
 
     public static final class State extends BlockEntityRenderState {
         int south;
@@ -93,7 +94,7 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
     private static Column column(float s, float start, float end, float time, float phase) {
         // long, slow curves only: anything shorter than a couple of blocks stops reading as a ribbon
         float pinned = smooth((s - start) / 1.6F) * smooth((end - s) / 1.6F);
-        float size = 0.06F + 0.015F * sin(0.23F * s - 0.35F * time + phase * 1.7F);
+        float size = 0.085F + 0.02F * sin(0.23F * s - 0.35F * time + phase * 1.7F);
         float wave = 0.72F * sin(0.95F * s - 1.05F * time + phase)
                 + 0.28F * sin(1.55F * s - 1.45F * time + phase * 2.3F);
         float across = size * wave * pinned;
@@ -108,10 +109,25 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
         int clear = mix(color(125, 232, 255, 38), color(145, 238, 255, 56), shimmer);
         int rim = color(20, 150, 205, 185);
         int middle = mix(clear, rim, sideEdge);
-        float[] y = {0, bottom * 0.33F, bottom * 0.66F, bottom, HEIGHT - top, HEIGHT - top * 0.66F, HEIGHT - top * 0.33F, HEIGHT};
-        int soft = mix(middle, rim, 0.26F);
-        int strong = mix(middle, rim, 0.74F);
-        int[] colors = {rim, strong, soft, middle, middle, soft, strong, rim};
+        // The outer edge never changes: a soft outermost sliver against aliasing, then a rim of fixed width. Only the fade
+        // from the rim into the clear middle grows and shrinks, toward the center. Extra rows let the middle curve smoothly.
+        float soften = 0.025F;
+        float core = 0.06F;
+        int[] edgeColors = new int[] {rim & 0x00FFFFFF, rim, rim, mix(middle, rim, 0.45F), middle};
+        float[] y = new float[2 * edgeColors.length + MIDDLE_ROWS];
+        int[] colors = new int[y.length];
+        float[] low = {0, soften, core, core + (bottom - core) * 0.5F, bottom};
+        float[] high = {0, soften, core, core + (top - core) * 0.5F, top};
+        for (int k = 0; k < edgeColors.length; k++) {
+            y[k] = low[k];
+            colors[k] = edgeColors[k];
+            y[y.length - 1 - k] = HEIGHT - high[k];
+            colors[y.length - 1 - k] = edgeColors[k];
+        }
+        for (int k = 0; k < MIDDLE_ROWS; k++) {
+            y[edgeColors.length + k] = bottom + (HEIGHT - top - bottom) * (k + 1) / (MIDDLE_ROWS + 1);
+            colors[edgeColors.length + k] = middle;
+        }
         return new Column(s, across, y, colors);
     }
 
@@ -124,8 +140,10 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, boolean east, Column c, int index) {
-        float x = 0.5F + (east ? c.along : c.across);
-        float z = 0.5F + (east ? c.across : c.along);
+        // the snake lives in the body of the ribbon; the top and bottom edges stay on the straight line between the posts
+        float across = c.across * sin((float) Math.PI * c.y[index] / HEIGHT);
+        float x = 0.5F + (east ? c.along : across);
+        float z = 0.5F + (east ? across : c.along);
         int argb = c.color[index];
         out.addVertex(pose, x, c.y[index], z)
                 .setColor(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24)
