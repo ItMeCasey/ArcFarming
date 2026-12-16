@@ -92,7 +92,7 @@ public final class Logic {
         if (!m.effects) {
             return;
         }
-        ArcEffects.preset(preset).color(CYAN).radius(radius).life(life).light(0).silent().from(Anchor.at(at)).at(at).play(level);
+        ArcEffects.preset(preset).color(CYAN).radius(radius).count(preset.equals("orbs") ? 3 : 0).life(life).light(0).silent().from(Anchor.at(at)).at(at).play(level);
     }
 
     public static void sound(MachineBlockEntity m, ServerLevel level, BlockPos pos, String name) {

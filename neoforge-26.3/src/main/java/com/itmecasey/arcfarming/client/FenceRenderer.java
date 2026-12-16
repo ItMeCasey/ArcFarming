@@ -24,11 +24,11 @@ import org.jetbrains.annotations.Nullable;
 public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEntity, FenceRenderer.State> {
     private static final Identifier WHITE = ModContent.id("textures/misc/white.png");
     private static final int FULL_BRIGHT = 15728880;
-    private static final int STEPS_PER_BLOCK = 24;
+    private static final int STEPS_PER_BLOCK = 5;
     private static final float HEIGHT = 2.0F;
     /** Where the sheet meets a post, out from the post's center. */
     private static final float POST = 0.29F;
-    private static final int MIDDLE_ROWS = 6;
+    private static final int MIDDLE_ROWS = 2;
 
     public static final class State extends BlockEntityRenderState {
         int south;
