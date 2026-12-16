@@ -5,7 +5,6 @@ import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.ModContent;
 import com.itmecasey.arcfarming.Names;
 import com.itmecasey.arcfarming.Resource;
-import com.itmecasey.arcfarming.block.FencePostBlock;
 import com.itmecasey.arcfarming.block.FencePostBlockEntity;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.arcfarming.logic.Dock;
@@ -231,9 +230,8 @@ public final class SelfTest {
         check("the baby has its gravity back", !baby.isNoGravity());
 
         clear(level);
-        FencePostBlock.place(level, AT);
-        FencePostBlock.place(level, AT.east(5));
-        check("a fence post is two blocks tall", level.getBlockState(AT.above()).is(ModContent.FENCE));
+        level.setBlock(AT, ModContent.FENCE.defaultBlockState(), 3);
+        level.setBlock(AT.east(5), ModContent.FENCE.defaultBlockState(), 3);
         FencePostBlockEntity post = (FencePostBlockEntity) level.getBlockEntity(AT);
         post.battery().set(25_000);
         post.rebuild(level);

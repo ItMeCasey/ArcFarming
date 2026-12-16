@@ -170,19 +170,12 @@ def drone_dock(on):
     return e
 
 
-def fence_emitter(upper):
-    """A two-block post: plinth and coil below, a taller coil and a lamp cap above."""
-    if not upper:
-        e = [box([3.2, 0, 3.2], [12.8, 0.5, 12.8], "black"), box([3, 0.5, 3], [13, 2.2, 13], "metal"),
-             box([3.6, 2.2, 3.6], [12.4, 3, 12.4], "trim"), box([6.2, 3, 6.2], [9.8, 16, 9.8], "cyan", True)]
-        e += corners(3, 16, inset=4.4)
-        for y in (5, 7.2, 9.4, 11.6, 13.8):
-            e += ring(y, y + 0.5, 3, "copper")
-        return e
-    e = [box([6.2, 0, 6.2], [9.8, 12.6, 9.8], "cyan", True)] + corners(0, 12.6, inset=4.4)
-    for y in (0.4, 2.6, 7, 9.2):
-        e += ring(y, y + 0.5, 3, "copper")
-    e += ring(4.5, 6.2, 3.4, "trim")
+def fence_emitter(on):
+    """A one-block post: plinth, a caged coil and a lamp cap."""
+    e = [box([3.2, 0, 3.2], [12.8, 0.5, 12.8], "black"), box([3, 0.5, 3], [13, 2.2, 13], "metal"),
+         box([3.6, 2.2, 3.6], [12.4, 3, 12.4], "trim"), box([6.2, 3, 6.2], [9.8, 12.6, 9.8], "cyan", True)]
+    e += corners(3, 12.6, inset=4.4)
+    e += ring(5.4, 5.9, 3, "copper") + ring(7.4, 7.9, 3, "copper") + ring(9.4, 9.9, 3, "copper")
     e += [box([3.6, 12.6, 3.6], [12.4, 14.6, 12.4], "metal"), box([3.3, 14.6, 3.3], [12.7, 15.3, 12.7], "trim"),
           box([6, 15.3, 6], [10, 16, 10], "cyan", True)]
     return e
@@ -269,14 +262,12 @@ def models():
             f"facing={f},lit={l}": {"model": f"{MOD}:block/{name}{'_lit' if l == 'true' else ''}", **turn}
             for f, turn in FACING.items() for l in ("false", "true")}})
         item_def(name, f"{MOD}:block/{name}")
-    atlas, baked = kit.bake({"fence_emitter": fence_emitter(False), "fence_emitter_top": fence_emitter(True)})
+    atlas, baked = kit.bake({"fence_emitter": fence_emitter(True)})
     atlas.save(ASSETS / "textures/block/fence_emitter.png")
     tex = f"{MOD}:block/fence_emitter"
-    for key, elements in baked.items():
-        write(ASSETS / f"models/block/{key}.json", {"parent": "minecraft:block/block", "textures": {"atlas": tex, "particle": tex}, "elements": elements})
-    write(ASSETS / "blockstates/fence_emitter.json", {"variants": {
-        "half=lower": {"model": f"{MOD}:block/fence_emitter"}, "half=upper": {"model": f"{MOD}:block/fence_emitter_top"}}})
-    item_def("fence_emitter", f"{MOD}:block/fence_emitter_top")
+    write(ASSETS / "models/block/fence_emitter.json", {"parent": "minecraft:block/block", "textures": {"atlas": tex, "particle": tex}, "elements": baked["fence_emitter"]})
+    write(ASSETS / "blockstates/fence_emitter.json", {"variants": {"": {"model": f"{MOD}:block/fence_emitter"}}})
+    item_def("fence_emitter", f"{MOD}:block/fence_emitter")
 
     atlas, baked = kit.bake({"drone": drone()})
     atlas.save(ASSETS / "textures/block/harvester_drone.png")
@@ -514,9 +505,6 @@ def data():
     blocks = list(MACHINES) + ["fence_emitter"]
     for name in blocks:
         condition = {"type": "minecraft:survives_explosion"}
-        if name == "fence_emitter":
-            condition = {"type": "minecraft:all_of", "terms": [condition,
-                         {"type": "minecraft:match_block", "blocks": f"{MOD}:{name}", "state": {"half": "lower"}}]}
         write(DATA / f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1,
               "condition": condition, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}]}],
               "random_sequence": f"{MOD}:blocks/{name}"})

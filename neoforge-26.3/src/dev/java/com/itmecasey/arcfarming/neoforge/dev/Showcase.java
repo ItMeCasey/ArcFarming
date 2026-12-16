@@ -245,7 +245,7 @@ public final class Showcase {
     private static void posts(ServerLevel level, BlockPos center, int r) {
         for (int x = -r; x <= r; x += 2 * r) {
             for (int z = -r; z <= r; z += 2 * r) {
-                com.itmecasey.arcfarming.block.FencePostBlock.place(level, center.offset(x, 0, z));
+                level.setBlock(center.offset(x, 0, z), ModContent.FENCE.defaultBlockState(), 3);
             }
         }
     }

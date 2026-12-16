@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "arcfarming:block/fence_emitter_top"
+    "model": "arcfarming:block/fence_emitter"
   }
 }
