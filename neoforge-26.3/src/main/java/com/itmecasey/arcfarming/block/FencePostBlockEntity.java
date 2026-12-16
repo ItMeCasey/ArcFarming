@@ -1,0 +1,147 @@
+package com.itmecasey.arcfarming.block;
+
+import com.itmecasey.arcfarming.FarmConfig;
+import com.itmecasey.arcfarming.ModContent;
+import com.itmecasey.barelycore.api.storage.BarelyCoreBattery;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * A fence post. It owns the spans to the nearest post south and east of it, pays for them and keeps their barrier blocks in
+ * place. Posts share power with the posts they link to, so powering one powers the whole pen.
+ */
+public class FencePostBlockEntity extends BlockEntity {
+    private final BarelyCoreBattery battery = new BarelyCoreBattery(25_000, 25_000, 0, this::setChanged);
+    /** Barrier blocks this post has placed. */
+    private final List<BlockPos> placed = new ArrayList<>();
+    private int spans;
+
+    public FencePostBlockEntity(BlockPos pos, BlockState state) {
+        super(ModContent.FENCE_ENTITY, pos, state);
+    }
+
+    public BarelyCoreBattery battery() {
+        return battery;
+    }
+
+    /** The nearest post in a direction within the span limit, or null. */
+    public FencePostBlockEntity nearest(ServerLevel level, Direction direction) {
+        for (int i = 1; i <= FarmConfig.fenceSpan.get(); i++) {
+            BlockPos at = worldPosition.relative(direction, i);
+            if (!level.isLoaded(at)) {
+                return null;
+            }
+            if (level.getBlockEntity(at) instanceof FencePostBlockEntity post) {
+                return post;
+            }
+        }
+        return null;
+    }
+
+    public void tick(ServerLevel level) {
+        if ((level.getGameTime() + worldPosition.asLong()) % 10 == 0) {
+            share(level);
+            rebuild(level);
+        }
+        int cost = FarmConfig.fencePower.get() * spans;
+        if (cost > 0 && !placed.isEmpty()) {
+            battery.set(Math.max(0, battery.amount() - cost));
+            if (battery.amount() == 0) {
+                clear(level);
+            }
+        }
+    }
+
+    private void share(ServerLevel level) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            FencePostBlockEntity other = nearest(level, direction);
+            if (other != null && other.battery.amount() < battery.amount() - 1) {
+                int moved = other.battery.insert((battery.amount() - other.battery.amount()) / 2, false);
+                battery.set(battery.amount() - moved);
+            }
+        }
+    }
+
+    public void rebuild(ServerLevel level) {
+        List<BlockPos> wanted = new ArrayList<>();
+        spans = 0;
+        for (Direction direction : new Direction[] {Direction.SOUTH, Direction.EAST}) {
+            FencePostBlockEntity other = nearest(level, direction);
+            if (other == null) {
+                continue;
+            }
+            spans++;
+            for (BlockPos at = worldPosition.relative(direction); !at.equals(other.worldPosition); at = at.relative(direction)) {
+                wanted.add(at.immutable());
+                wanted.add(at.above().immutable());
+            }
+        }
+        if (battery.amount() < Math.max(1, FarmConfig.fencePower.get() * spans)) {
+            wanted.clear();
+        }
+        for (BlockPos old : placed) {
+            if (!wanted.contains(old) && level.getBlockState(old).is(ModContent.BARRIER)) {
+                level.setBlock(old, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        placed.clear();
+        for (BlockPos at : wanted) {
+            BlockState there = level.getBlockState(at);
+            if (there.isAir()) {
+                level.setBlock(at, ModContent.BARRIER.defaultBlockState(), 3);
+                placed.add(at);
+            } else if (there.is(ModContent.BARRIER)) {
+                placed.add(at);
+            }
+        }
+        setChanged();
+    }
+
+    private void clear(ServerLevel level) {
+        for (BlockPos at : placed) {
+            if (level.getBlockState(at).is(ModContent.BARRIER)) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        placed.clear();
+        setChanged();
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel server) {
+            clear(server);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput out) {
+        super.saveAdditional(out);
+        battery.save(out, "energy");
+        out.putInt("spans", spans);
+        StringBuilder text = new StringBuilder();
+        placed.forEach(p -> text.append(p.asLong()).append(';'));
+        out.putString("placed", text.toString());
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        battery.load(input, "energy");
+        spans = input.getIntOr("spans", 0);
+        placed.clear();
+        for (String entry : input.getStringOr("placed", "").split(";")) {
+            if (!entry.isEmpty()) {
+                placed.add(BlockPos.of(Long.parseLong(entry)));
+            }
+        }
+    }
+}

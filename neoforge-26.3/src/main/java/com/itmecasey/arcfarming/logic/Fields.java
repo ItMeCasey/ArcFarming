@@ -1,0 +1,292 @@
+package com.itmecasey.arcfarming.logic;
+
+import com.itmecasey.arcfarming.FarmConfig;
+import com.itmecasey.arcfarming.Kind;
+import com.itmecasey.arcfarming.ModContent;
+import com.itmecasey.arcfarming.block.MachineBlockEntity;
+import com.itmecasey.barelycore.api.compat.BarelyCoreFluidStack;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.CactusBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.StemBlock;
+import net.minecraft.world.level.block.SugarCaneBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
+
+/** Planting, harvesting and watering. */
+public final class Fields {
+    /** How far below and above the machine a field cell is looked for. */
+    private static final int DOWN = 1;
+    private static final int UP = 1;
+
+    private Fields() {
+    }
+
+    static boolean plantable(ItemStack stack) {
+        if (!(stack.getItem() instanceof BlockItem item)) {
+            return false;
+        }
+        Block block = item.getBlock();
+        return block instanceof VegetationBlock || block instanceof SugarCaneBlock || block instanceof CactusBlock
+                || block instanceof StemBlock;
+    }
+
+    public static void plant(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
+        int r = m.size() / 2;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dy = -DOWN; dy <= UP; dy++) {
+                    BlockPos at = pos.offset(dx, dy, dz);
+                    if (!level.getBlockState(at).isAir()) {
+                        continue;
+                    }
+                    Item remembered = m.memory.get(at);
+                    for (int slot = 0; slot < m.kind.slots; slot++) {
+                        ItemStack seed = m.getItem(slot);
+                        if (seed.isEmpty() || !plantable(seed) || (remembered != null && seed.getItem() != remembered)) {
+                            continue;
+                        }
+                        BlockState placed = ((BlockItem) seed.getItem()).getBlock().defaultBlockState();
+                        if (!placed.canSurvive(level, at)) {
+                            continue;
+                        }
+                        if (!m.pay(m.cost())) {
+                            m.running = false;
+                            return;
+                        }
+                        level.setBlock(at, placed, 3);
+                        seed.shrink(1);
+                        Logic.effect(level, "pulse", Vec3.atBottomCenterOf(at), 0.6F, 15);
+                        Logic.sound(level, pos, "planter");
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean mature(ServerLevel level, BlockPos at, BlockState state) {
+        Block block = state.getBlock();
+        if (block instanceof CropBlock crop) {
+            return crop.isMaxAge(state);
+        }
+        if (block instanceof NetherWartBlock) {
+            return state.getValue(NetherWartBlock.AGE) >= 3;
+        }
+        if (block instanceof SweetBerryBushBlock) {
+            return state.getValue(SweetBerryBushBlock.AGE) >= 3;
+        }
+        if (block instanceof SugarCaneBlock || block instanceof CactusBlock) {
+            return level.getBlockState(at.below()).is(block);
+        }
+        return state.is(Blocks.MELON) || state.is(Blocks.PUMPKIN);
+    }
+
+    private static ItemStack tool(ServerLevel level, MachineBlockEntity m) {
+        ItemStack tool = new ItemStack(Items.NETHERITE_HOE);
+        int fortune = m.tier("fortune");
+        if (fortune > 0) {
+            tool.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE), fortune);
+        }
+        return tool;
+    }
+
+    public static void harvest(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
+        fertilize(level, pos, m);
+        int r = m.size() / 2;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dy = UP + 1; dy >= -DOWN; dy--) {
+                    BlockPos at = pos.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(at);
+                    List<BlockPos> cut;
+                    if (state.is(BlockTags.LOGS)) {
+                        cut = tree(level, at);
+                        if (cut.isEmpty()) {
+                            continue;
+                        }
+                    } else if (mature(level, at, state)) {
+                        cut = List.of(at);
+                    } else {
+                        continue;
+                    }
+                    if (!m.pay(m.cost())) {
+                        m.running = false;
+                        return;
+                    }
+                    take(level, pos, m, cut);
+                    Logic.effect(level, "shockwave", Vec3.atCenterOf(pos).add(0, 0.7, 0), m.size() / 2.0F + 0.5F, 25);
+                    Logic.sound(level, pos, "harvester");
+                    return;
+                }
+            }
+        }
+    }
+
+    /** The connected logs and natural leaves of a tree; empty when no natural leaf touches it, so builds are left alone. */
+    public static List<BlockPos> tree(ServerLevel level, BlockPos start) {
+        int limit = FarmConfig.maxTreeBlocks.get();
+        List<BlockPos> found = new ArrayList<>();
+        Set<BlockPos> seen = new HashSet<>();
+        Deque<BlockPos> open = new ArrayDeque<>();
+        open.add(start);
+        seen.add(start);
+        boolean natural = false;
+        while (!open.isEmpty() && found.size() < limit) {
+            BlockPos at = open.poll();
+            BlockState state = level.getBlockState(at);
+            boolean log = state.is(BlockTags.LOGS);
+            boolean leaf = state.getBlock() instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT);
+            if (!log && !leaf) {
+                continue;
+            }
+            natural |= leaf;
+            found.add(at);
+            for (BlockPos next : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
+                BlockState there = level.getBlockState(next);
+                boolean follow = log ? there.is(BlockTags.LOGS) || there.getBlock() instanceof LeavesBlock
+                        : there.getBlock() instanceof LeavesBlock && next.distManhattan(at) == 1;
+                if (follow && Math.abs(next.getX() - start.getX()) <= 9 && Math.abs(next.getZ() - start.getZ()) <= 9
+                        && seen.add(next.immutable())) {
+                    open.add(next.immutable());
+                }
+            }
+        }
+        return natural ? found : List.of();
+    }
+
+    private static void take(ServerLevel level, BlockPos pos, MachineBlockEntity m, List<BlockPos> cut) {
+        ItemStack tool = tool(level, m);
+        MachineBlockEntity planter = m.link != null && level.isLoaded(m.link)
+                && level.getBlockEntity(m.link) instanceof MachineBlockEntity p && p.kind == Kind.PLANTER ? p : null;
+        for (BlockPos at : cut) {
+            BlockState state = level.getBlockState(at);
+            List<ItemStack> drops = new ArrayList<>(Block.getDrops(state, level, at, null, null, tool));
+            boolean seeded = state.getBlock() instanceof CropBlock || state.getBlock() instanceof NetherWartBlock;
+            BlockState after = Blocks.AIR.defaultBlockState();
+            if (state.getBlock() instanceof SweetBerryBushBlock) {
+                after = state.setValue(SweetBerryBushBlock.AGE, 1);
+            } else if (m.tier("replant") > 0 && seeded) {
+                Item seed = state.getBlock().asItem();
+                for (ItemStack drop : drops) {
+                    if (drop.is(seed) && !drop.isEmpty()) {
+                        drop.shrink(1);
+                        after = state.getBlock().defaultBlockState();
+                        break;
+                    }
+                }
+            }
+            if (planter != null && seeded && after.isAir()) {
+                planter.memory.put(at.immutable(), state.getBlock().asItem());
+                planter.setChanged();
+            }
+            level.setBlock(at, after, state.is(BlockTags.LEAVES) ? 2 : 3);
+            for (ItemStack drop : drops) {
+                if (drop.isEmpty()) {
+                    continue;
+                }
+                ItemStack left = planter != null && plantable(drop) ? planter.store(drop) : drop;
+                left = left.isEmpty() ? left : m.store(left);
+                if (!left.isEmpty()) {
+                    // never voided: what does not fit lands on top of the machine, and the full machine stops
+                    Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, left);
+                }
+            }
+        }
+    }
+
+    /** One fertilizer pellet from the storage pushes one growing plant in the field along. */
+    private static void fertilize(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
+        int slot = -1;
+        for (int i = 0; i < m.kind.slots; i++) {
+            if (m.getItem(i).is(ModContent.PELLET)) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0) {
+            return;
+        }
+        int r = m.size() / 2;
+        var random = level.getRandom();
+        for (int tries = 0; tries < 12; tries++) {
+            BlockPos at = pos.offset(random.nextInt(r * 2 + 1) - r, random.nextInt(3) - 1, random.nextInt(r * 2 + 1) - r);
+            BlockState state = level.getBlockState(at);
+            if ((state.getBlock() instanceof CropBlock || state.getBlock() instanceof SaplingBlock || state.getBlock() instanceof StemBlock)
+                    && state.getBlock() instanceof BonemealableBlock plant && plant.isValidBonemealTarget(level, at, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)) {
+                plant.performBonemeal(level, random, at, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
+                m.getItem(slot).shrink(1);
+                return;
+            }
+        }
+    }
+
+    public static void pylon(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
+        for (int i = 0; i < m.kind.slots; i++) {
+            if (m.getItem(i).is(Items.WATER_BUCKET) && m.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 1000), true) == 1000) {
+                m.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 1000), false);
+                m.setItem(i, new ItemStack(Items.BUCKET));
+            }
+        }
+        boolean on = m.tank().getStack(0).amount() > 0 && m.pay(m.cost());
+        m.running = on;
+        if (!on) {
+            return;
+        }
+        long time = level.getGameTime() + pos.asLong();
+        if (Math.floorMod(time, 60) == 0) {
+            Logic.effect(level, "orbs", Vec3.atCenterOf(pos).add(0, 1.2, 0), 1.0F, 50);
+            Logic.sound(level, pos, "hydro_pylon");
+        }
+        if (Math.floorMod(time, 20) == 0) {
+            water(level, pos, m, Math.floorMod(time, 20L * Math.max(1, 6 - m.tier("speed"))) == 0);
+        }
+    }
+
+    public static void water(ServerLevel level, BlockPos pos, MachineBlockEntity m, boolean till) {
+        m.tank().extract(0, 5, false);
+        fertilize(level, pos, m);
+        int r = m.size() / 2;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dy = -2; dy <= 0; dy++) {
+                    BlockPos at = pos.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(at);
+                    if (state.getBlock() instanceof FarmlandBlock) {
+                        if (state.getValue(FarmlandBlock.MOISTURE) < 7) {
+                            level.setBlock(at, state.setValue(FarmlandBlock.MOISTURE, 7), 2);
+                        }
+                    } else if (till && (state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK)) && level.getBlockState(at.above()).isAir()) {
+                        level.setBlock(at, Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7), 3);
+                        till = false;
+                    }
+                }
+            }
+        }
+    }
+}

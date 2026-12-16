@@ -1,0 +1,339 @@
+package com.itmecasey.arcfarming.block;
+
+import com.itmecasey.arcdriller.item.UpgradeChipItem;
+import com.itmecasey.arcfarming.ArcFarming;
+import com.itmecasey.arcfarming.FarmConfig;
+import com.itmecasey.arcfarming.Kind;
+import com.itmecasey.arcfarming.ModContent;
+import com.itmecasey.arcfarming.Rules;
+import com.itmecasey.arcfarming.client.FieldOverlay;
+import com.itmecasey.arcfarming.logic.Dock;
+import com.itmecasey.arcfarming.logic.Logic;
+import com.itmecasey.arcfarming.menu.MachineMenu;
+import com.itmecasey.barelycore.api.storage.BarelyCoreBattery;
+import com.itmecasey.barelycore.api.storage.BarelyCoreTank;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
+
+/** Storage, power, tank and chips of every machine. The work itself is in {@link Logic}. */
+public class MachineBlockEntity extends BaseContainerBlockEntity {
+    public static final int CHIPS = 3;
+    public static final List<String> ACCEPTED = List.of("range", "speed", "fortune", "replant", "magnet");
+
+    public final Kind kind;
+    private NonNullList<ItemStack> items;
+    private final BarelyCoreBattery battery;
+    private final BarelyCoreTank tank;
+
+    public boolean showGrid = true;
+    public boolean fuelMode;
+    public int penCap;
+    public boolean running;
+    /** A Planter's memory of what grew where, filled by the Harvester linked to it. */
+    public final Map<BlockPos, Item> memory = new HashMap<>();
+    /** The Planter a Harvester sends its seeds to. */
+    @Nullable public BlockPos link;
+    /** Where a Separator sends babies. */
+    @Nullable public BlockPos dropPoint;
+    /** Scratch state of the running machine. */
+    public int work;
+    public int cursor;
+    @Nullable public UUID target;
+    private int clientSize = -1;
+
+    private final ContainerData data = new ContainerData() {
+        @Override
+        public int get(int index) {
+            var stack = tank == null ? null : tank.getStack(0);
+            return switch (index) {
+                case 0 -> energy() & 0xFFFF;
+                case 1 -> energy() >>> 16;
+                case 2 -> stack == null ? 0 : stack.amount();
+                case 3 -> (showGrid ? 1 : 0) | (fuelMode ? 2 : 0) | (running ? 4 : 0);
+                case 4 -> penCap;
+                case 5 -> size();
+                default -> stack == null || stack.isEmpty() ? 0 : BuiltInRegistries.FLUID.getId(stack.fluid());
+            };
+        }
+
+        @Override
+        public void set(int index, int value) {
+        }
+
+        @Override
+        public int getCount() {
+            return 7;
+        }
+    };
+
+    public MachineBlockEntity(BlockPos pos, BlockState state) {
+        super(ModContent.MACHINE_ENTITY, pos, state);
+        kind = ((MachineBlock) state.getBlock()).kind();
+        items = NonNullList.withSize(kind.slots + CHIPS, ItemStack.EMPTY);
+        boolean source = kind == Kind.REACTOR;
+        battery = new BarelyCoreBattery(kind.capacity, source ? 0 : kind.capacity, source ? 100_000 : 0, this::setChanged);
+        tank = kind.tank > 0 ? new BarelyCoreTank(kind.tank, this::acceptsFluid, this::setChanged) : null;
+        penCap = FarmConfig.defaultPenCap.get();
+    }
+
+    private boolean acceptsFluid(Fluid fluid) {
+        return switch (kind) {
+            case PYLON -> fluid == Fluids.WATER;
+            case RANCHER -> fluid == milk();
+            case REACTOR -> fluid == ArcFarming.bioFuel.source().get();
+            default -> false;
+        };
+    }
+
+    public static Fluid milk() {
+        return BuiltInRegistries.FLUID.getValue(Identifier.withDefaultNamespace("milk"));
+    }
+
+    public BarelyCoreBattery battery() {
+        return battery;
+    }
+
+    @Nullable
+    public BarelyCoreTank tank() {
+        return tank;
+    }
+
+    public int energy() {
+        return battery.amount();
+    }
+
+    /** Takes FE for one operation if all of it is there. */
+    public boolean pay(int fe) {
+        if (battery.amount() < fe) {
+            return false;
+        }
+        battery.set(battery.amount() - fe);
+        setChanged();
+        return true;
+    }
+
+    public int tier(String augment) {
+        int tier = 0;
+        for (int i = kind.slots; i < items.size(); i++) {
+            ItemStack stack = items.get(i);
+            if (stack.getItem() instanceof UpgradeChipItem chip && chip.augment().equals(augment)) {
+                tier += stack.getCount();
+            }
+        }
+        return Math.min(5, tier);
+    }
+
+    public int size() {
+        return Rules.size(kind.area, tier("range"));
+    }
+
+    public int cost() {
+        return Rules.cost(kind.power, tier("range"), tier("speed"), tier("fortune"), FarmConfig.powerPercent.get());
+    }
+
+    /** The space the machine works in: its square, from a little below the block to above it. */
+    public AABB area(int down, int up) {
+        int r = size() / 2;
+        BlockPos p = worldPosition;
+        return new AABB(p.getX() - r, p.getY() - down, p.getZ() - r, p.getX() + r + 1, p.getY() + up + 1, p.getZ() + r + 1);
+    }
+
+    /** Puts as much of the stack as fits into the storage slots and returns the rest. */
+    public ItemStack store(ItemStack stack) {
+        ItemStack left = stack.copy();
+        for (int pass = 0; pass < 2 && !left.isEmpty(); pass++) {
+            for (int i = 0; i < kind.slots && !left.isEmpty(); i++) {
+                ItemStack in = items.get(i);
+                if (pass == 0 && !in.isEmpty() && ItemStack.isSameItemSameComponents(in, left)) {
+                    int n = Math.min(left.getCount(), in.getMaxStackSize() - in.getCount());
+                    in.grow(n);
+                    left.shrink(n);
+                } else if (pass == 1 && in.isEmpty()) {
+                    items.set(i, left.split(left.getMaxStackSize()));
+                }
+            }
+        }
+        setChanged();
+        return left;
+    }
+
+    public boolean hasFreeSlot() {
+        for (int i = 0; i < kind.slots; i++) {
+            if (items.get(i).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, MachineBlockEntity machine) {
+        boolean was = machine.running;
+        int sizeBefore = machine.clientSize;
+        Logic.tick((ServerLevel) level, pos, machine);
+        if (state.getValue(MachineBlock.LIT) != machine.running) {
+            level.setBlock(pos, state.setValue(MachineBlock.LIT, machine.running), 3);
+        }
+        machine.clientSize = machine.size();
+        if (was != machine.running || sizeBefore != machine.clientSize) {
+            machine.sync();
+        }
+    }
+
+    public static void clientTick(Level level, BlockPos pos, BlockState state, MachineBlockEntity machine) {
+        FieldOverlay.track(machine);
+    }
+
+    public void sync() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected Component getDefaultName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory) {
+        return new MachineMenu(id, inventory, this, data);
+    }
+
+    @Override
+    protected NonNullList<ItemStack> getItems() {
+        return items;
+    }
+
+    @Override
+    protected void setItems(NonNullList<ItemStack> replacement) {
+        items = replacement;
+    }
+
+    @Override
+    public int getContainerSize() {
+        return items.size();
+    }
+
+    /** What may sit in a slot. */
+    public static boolean fits(Kind kind, int slot, ItemStack stack) {
+        if (slot >= kind.slots) {
+            return stack.getItem() instanceof UpgradeChipItem chip && ACCEPTED.contains(chip.augment());
+        }
+        return true;
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return slot < kind.slots;
+    }
+
+    /** Contents and chips drop through the container; a dock also takes its drone with it. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (kind == Kind.DOCK && level instanceof ServerLevel server) {
+            Dock.remove(server, pos);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput out) {
+        super.saveAdditional(out);
+        ContainerHelper.saveAllItems(out, items);
+        battery.save(out, "energy");
+        if (tank != null) {
+            tank.save(out, "tank");
+        }
+        out.putBoolean("grid", showGrid);
+        out.putBoolean("fuel_mode", fuelMode);
+        out.putBoolean("running", running);
+        out.putInt("pen_cap", penCap);
+        out.putInt("work", work);
+        out.putInt("range", tier("range"));
+        if (link != null) {
+            out.putLong("link", link.asLong());
+        }
+        if (dropPoint != null) {
+            out.putLong("drop_point", dropPoint.asLong());
+        }
+        StringBuilder remembered = new StringBuilder();
+        memory.forEach((p, item) -> remembered.append(p.asLong()).append('=').append(BuiltInRegistries.ITEM.getKey(item)).append(';'));
+        out.putString("memory", remembered.toString());
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        items = NonNullList.withSize(kind.slots + CHIPS, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(input, items);
+        battery.load(input, "energy");
+        if (tank != null) {
+            tank.load(input, "tank");
+        }
+        showGrid = input.getBooleanOr("grid", true);
+        fuelMode = input.getBooleanOr("fuel_mode", false);
+        running = input.getBooleanOr("running", false);
+        penCap = input.getIntOr("pen_cap", FarmConfig.defaultPenCap.get());
+        work = input.getIntOr("work", 0);
+        clientSize = Rules.size(kind.area, input.getIntOr("range", 0));
+        long none = Long.MIN_VALUE;
+        long l = input.getLongOr("link", none);
+        link = l == none ? null : BlockPos.of(l);
+        long d = input.getLongOr("drop_point", none);
+        dropPoint = d == none ? null : BlockPos.of(d);
+        memory.clear();
+        for (String entry : input.getStringOr("memory", "").split(";")) {
+            int eq = entry.indexOf('=');
+            if (eq > 0) {
+                Identifier id = Identifier.tryParse(entry.substring(eq + 1));
+                if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
+                    memory.put(BlockPos.of(Long.parseLong(entry.substring(0, eq))), BuiltInRegistries.ITEM.getValue(id));
+                }
+            }
+        }
+    }
+
+    /** The field size as the client knows it (chips are not synced on their own). */
+    public int shownSize() {
+        return clientSize > 0 ? clientSize : Rules.size(kind.area, 0);
+    }
+}
