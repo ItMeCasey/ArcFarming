@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEntity, FenceRenderer.State> {
     private static final Identifier WHITE = ModContent.id("textures/misc/white.png");
     private static final int FULL_BRIGHT = 15728880;
-    private static final int STEPS_PER_BLOCK = 12;
+    private static final int STEPS_PER_BLOCK = 24;
     private static final float HEIGHT = 2.0F;
     /** Where the sheet meets a post, out from the post's center. */
     private static final float POST = 0.29F;
@@ -91,38 +91,36 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
     }
 
     private static Column column(float s, float start, float end, float time, float phase) {
-        float pinned = smooth((s - start) / 0.9F) * smooth((end - s) / 0.9F);
-        float size = 0.19F + 0.09F * sin(0.41F * s - 0.6F * time + phase * 1.7F);
-        float wave = 0.55F * sin(1.45F * s - 2.1F * time + phase)
-                + 0.32F * sin(0.73F * s - 1.2F * time + phase * 2.3F)
-                + 0.20F * sin(2.9F * s - 3.3F * time + phase * 0.6F);
-        float across = size * wave * pinned * 1.5F;
+        // long, slow curves only: anything shorter than a couple of blocks stops reading as a ribbon
+        float pinned = smooth((s - start) / 1.6F) * smooth((end - s) / 1.6F);
+        float size = 0.17F + 0.05F * sin(0.23F * s - 0.35F * time + phase * 1.7F);
+        float wave = 0.72F * sin(0.95F * s - 1.05F * time + phase)
+                + 0.28F * sin(1.55F * s - 1.45F * time + phase * 2.3F);
+        float across = size * wave * pinned;
 
-        float bottom = 0.17F + 0.07F * sin(1.9F * s - 1.7F * time + phase) + 0.04F * sin(4.3F * s - 2.6F * time);
-        float top = 0.17F + 0.07F * sin(1.6F * s - 1.5F * time + phase + 2.0F) + 0.04F * sin(3.7F * s - 2.9F * time + 1.0F);
-        float side = 0.26F + 0.10F * sin(1.3F * time + phase);
-        float otherSide = 0.26F + 0.10F * sin(1.1F * time + phase + 2.5F);
+        float bottom = 0.19F + 0.055F * sin(0.8F * s - 0.8F * time + phase);
+        float top = 0.19F + 0.055F * sin(0.7F * s - 0.7F * time + phase + 2.0F);
+        float side = 0.34F + 0.08F * sin(0.6F * time + phase);
+        float otherSide = 0.34F + 0.08F * sin(0.5F * time + phase + 2.5F);
         float sideEdge = Math.max(1 - smooth((s - start) / side), 1 - smooth((end - s) / otherSide));
 
-        float shimmer = 0.5F + 0.5F * sin(1.2F * s - 1.9F * time + phase);
-        int clear = mix(color(120, 232, 255, 34), color(150, 240, 255, 66), shimmer);
-        int rim = color(6, 130, 185, 215);
+        float shimmer = 0.5F + 0.5F * sin(0.7F * s - 0.9F * time + phase);
+        int clear = mix(color(125, 232, 255, 38), color(145, 238, 255, 56), shimmer);
+        int rim = color(20, 150, 205, 185);
         int middle = mix(clear, rim, sideEdge);
-        float[] y = {0, bottom * 0.45F, bottom, HEIGHT - top, HEIGHT - top * 0.45F, HEIGHT};
-        int[] colors = {rim, mix(middle, rim, 0.6F), middle, middle, mix(middle, rim, 0.6F), rim};
+        float[] y = {0, bottom * 0.33F, bottom * 0.66F, bottom, HEIGHT - top, HEIGHT - top * 0.66F, HEIGHT - top * 0.33F, HEIGHT};
+        int soft = mix(middle, rim, 0.26F);
+        int strong = mix(middle, rim, 0.74F);
+        int[] colors = {rim, strong, soft, middle, middle, soft, strong, rim};
         return new Column(s, across, y, colors);
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer out, boolean east, Column a, Column b, int band) {
-        // both windings, so the sheet shows from either side
+        // drawn once: the render type shows both sides, and a second copy in the same place flickers into stripes
         vertex(pose, out, east, a, band);
         vertex(pose, out, east, b, band);
         vertex(pose, out, east, b, band + 1);
         vertex(pose, out, east, a, band + 1);
-        vertex(pose, out, east, a, band + 1);
-        vertex(pose, out, east, b, band + 1);
-        vertex(pose, out, east, b, band);
-        vertex(pose, out, east, a, band);
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, boolean east, Column c, int index) {
