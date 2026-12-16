@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
+import com.itmecasey.barelycore.api.client.CoreWidget;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -32,7 +32,7 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
     private Gauge energy;
     private Gauge fluid;
     private SettingsPages pages;
-    private final List<AbstractWidget> machineWidgets = new ArrayList<>();
+    private final List<CoreWidget> machineWidgets = new ArrayList<>();
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, MachineMenu.width(menu.kind), MachineMenu.HEIGHT);
@@ -68,7 +68,7 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
         addExtraArea(strip::area);
     }
 
-    private <T extends AbstractWidget> T machineWidget(T widget) {
+    private <T extends CoreWidget> T machineWidget(T widget) {
         machineWidgets.add(widget);
         return addRenderableWidget(widget);
     }
