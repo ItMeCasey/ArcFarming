@@ -46,7 +46,7 @@ public final class FieldOverlay {
             KNOWN.clear();
             SHOWN.clear();
         }
-        if (level == null || minecraft.player == null || level.getGameTime() % 5 != 0) {
+        if (level == null || minecraft.player == null || level.getGameTime() % 2 != 0) {
             return;
         }
         boolean wand = minecraft.player.getMainHandItem().is(ModContent.WAND) || minecraft.player.getOffhandItem().is(ModContent.WAND);
@@ -57,7 +57,7 @@ public final class FieldOverlay {
             MachineBlockEntity machine = entry.getValue();
             boolean gone = machine.isRemoved();
             boolean working = machine.kind == Kind.PLANTER || machine.kind == Kind.PYLON ? machine.active : machine.running;
-            boolean show = !gone && (wand || (working && machine.showGrid));
+            boolean show = !gone && machine.showGrid && (wand || working);
             BlockPos center = machine.center();
             int size = machine.shownSize();
             Identifier field = ModContent.id("field/" + pos.asLong());

@@ -279,11 +279,11 @@ def models():
     (ASSETS / "textures/misc").mkdir(parents=True, exist_ok=True)
     Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(ASSETS / "textures/misc/white.png")
     for size in range(3, 18, 2):
-        px = 16
-        grid = Image.new("RGBA", (size * px, size * px), (0, 210, 255, 24))
+        px = 30
+        grid = Image.new("RGBA", (size * px, size * px), (0, 210, 255, 18))
         for i in range(size * px):
-            for cell in range(size):
-                for line in (cell * px, cell * px + px - 1):
+            for cell in range(size + 1):
+                for line in (min(cell * px, size * px - 1),):
                     grid.putpixel((line, i), (0, 210, 255, 128))
                     grid.putpixel((i, line), (0, 210, 255, 128))
         middle = size // 2 * px
@@ -461,6 +461,10 @@ def lang():
     out |= {
         "gui.arcfarming.mute": "Mute", "gui.arcfarming.effects": "Effects", "gui.arcfarming.tab.sides": "Side Config", "gui.arcfarming.tab.area": "Area", "gui.arcfarming.tab.settings": "Settings",
         "gui.arcfarming.area.reset": "Reset",
+        "gui.arcfarming.separator.1": "1. Sneak-click this with",
+        "gui.arcfarming.separator.2": "    the Livestock Wand",
+        "gui.arcfarming.separator.3": "2. Click the block where",
+        "gui.arcfarming.separator.4": "    babies should go",
         "message.arcfarming.fence_on": "Fence on", "message.arcfarming.fence_off": "Fence off",
         "itemGroup.arcfarming": "Arc Farming", "gui.arcfarming.energy": "Energy", "gui.arcfarming.fluid": "Tank",
         "gui.arcfarming.grid": "Grid", "gui.arcfarming.mode": "Mode", "gui.arcfarming.mode.fe": "FE", "gui.arcfarming.mode.fuel": "Bio-Fuel",

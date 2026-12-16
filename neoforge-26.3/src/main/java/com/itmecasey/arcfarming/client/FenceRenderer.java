@@ -20,6 +20,8 @@ import org.jetbrains.annotations.Nullable;
 public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEntity, FenceRenderer.State> {
     private static final Identifier WHITE = ModContent.id("textures/misc/white.png");
     private static final int FULL_BRIGHT = 15728880;
+    private static final float PULSE_GAP = 3.2F;
+    private static final float PULSE_TAIL = 0.55F;
     private static final float[] HEIGHTS = {0.36F, 0.74F};
     /** Where a laser meets a post, out from the post's center. */
     private static final float POST = 0.29F;
@@ -66,18 +68,46 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
         float time = state.time;
         collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(WHITE), (pose, out) -> {
             for (int rail = 0; rail < HEIGHTS.length; rail++) {
-                float glow = 0.88F + 0.12F * (float) Math.sin(time * 2.2F + rail * 1.9F);
+                float glow = 0.70F + 0.10F * (float) Math.sin(time * 2.2F + rail * 1.9F) + 0.06F * (float) Math.sin(time * 17.0F + rail * 4.0F);
                 // two crossed strips, so the line has width from the side and from above
                 for (int plane = 0; plane < 2; plane++) {
                     for (int i = 0; i + 1 < OFFSETS.length; i++) {
-                        vertex(pose, out, east, POST, HEIGHTS[rail], plane, i, glow);
-                        vertex(pose, out, east, length - POST, HEIGHTS[rail], plane, i, glow);
-                        vertex(pose, out, east, length - POST, HEIGHTS[rail], plane, i + 1, glow);
-                        vertex(pose, out, east, POST, HEIGHTS[rail], plane, i + 1, glow);
+                        quad(pose, out, east, POST, length - POST, HEIGHTS[rail], plane, i, glow, glow);
+                    }
+                }
+                // pulses of charge, one every few blocks, running opposite ways on the two rails
+                float from = POST, to = length - POST;
+                float shift = (time * 2.6F) % PULSE_GAP;
+                if (rail == 1) {
+                    shift = PULSE_GAP - shift;
+                }
+                for (float center = from + shift - PULSE_GAP; center < to + PULSE_TAIL; center += PULSE_GAP) {
+                    for (int half = -1; half <= 1; half += 2) {
+                        float end = center + half * PULSE_TAIL;
+                        float a = Math.clamp(Math.min(center, end), from, to);
+                        float b = Math.clamp(Math.max(center, end), from, to);
+                        if (b - a < 0.01F) {
+                            continue;
+                        }
+                        float ga = 1.6F * (1 - Math.abs(a - center) / PULSE_TAIL);
+                        float gb = 1.6F * (1 - Math.abs(b - center) / PULSE_TAIL);
+                        for (int plane = 0; plane < 2; plane++) {
+                            for (int i = 0; i + 1 < OFFSETS.length; i++) {
+                                quad(pose, out, east, a, b, HEIGHTS[rail], plane, i, ga, gb);
+                            }
+                        }
                     }
                 }
             }
         });
+    }
+
+    private static void quad(PoseStack.Pose pose, VertexConsumer out, boolean east, float from, float to, float height,
+            int plane, int i, float glowFrom, float glowTo) {
+        vertex(pose, out, east, from, height, plane, i, glowFrom);
+        vertex(pose, out, east, to, height, plane, i, glowTo);
+        vertex(pose, out, east, to, height, plane, i + 1, glowTo);
+        vertex(pose, out, east, from, height, plane, i + 1, glowFrom);
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, boolean east, float along, float height, int plane,
@@ -88,7 +118,7 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
         float z = 0.5F + (east ? across : along);
         int argb = COLORS[index];
         out.addVertex(pose, x, y, z)
-                .setColor(argb >> 16 & 255, argb >> 8 & 255, argb & 255, (int) ((argb >>> 24) * glow))
+                .setColor(argb >> 16 & 255, argb >> 8 & 255, argb & 255, Math.min(255, (int) ((argb >>> 24) * glow)))
                 .setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 1, 0);
     }
 }

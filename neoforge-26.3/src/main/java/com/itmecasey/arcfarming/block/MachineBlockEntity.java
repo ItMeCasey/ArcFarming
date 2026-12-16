@@ -95,6 +95,8 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
     /** True for a moment after the machine planted or watered something. */
     public boolean active;
     private long activeUntil;
+    /** The game time from which this machine may draw its next arc. */
+    public long nextArc;
     private int shownItems;
 
     private final ContainerData data = new ContainerData() {

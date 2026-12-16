@@ -114,6 +114,12 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
             Slot in = menu.slots.get(MachineBlockEntity.PYLON_WATER);
             canvas.glyphIn(Glyph.ARROW_DOWN, panelLeft() + in.x, panelTop() + in.y + 18, 16, 16, canvas.color(Color.TEXT_MUTED));
         }
+        if (menu.kind == Kind.SEPARATOR) {
+            for (int i = 0; i < 4; i++) {
+                canvas.text(Component.translatable("gui.arcfarming.separator." + (i + 1)), panelLeft() + 30,
+                        panelTop() + MachineMenu.STORAGE_Y + 5 + i * 11, canvas.color(Color.TEXT));
+            }
+        }
         Component line = switch (menu.kind) {
             case REACTOR -> Component.translatable(menu.fuelMode() ? "gui.arcfarming.mode.fuel" : "gui.arcfarming.mode.fe");
             case BREEDER -> Component.translatable("gui.arcfarming.cap", menu.penCap());

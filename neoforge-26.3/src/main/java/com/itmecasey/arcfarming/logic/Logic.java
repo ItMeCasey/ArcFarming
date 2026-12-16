@@ -1,6 +1,8 @@
 package com.itmecasey.arcfarming.logic;
 
 import com.itmecasey.arcfarming.Kind;
+import com.itmecasey.arceffects.api.Anchor;
+import com.itmecasey.arceffects.api.ArcEffects;
 import com.itmecasey.arcfarming.ModContent;
 import com.itmecasey.arcfarming.Rules;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
@@ -91,8 +93,22 @@ public final class Logic {
         if (!m.effects) {
             return;
         }
-        // Ordinary particles. Arc Effects presets are rebuilt on the CPU every frame, and a few machines playing them all
-        // the time cost most of the frame rate; its beams are kept for the Separator, which plays one now and then.
+        // Arc Effects are rebuilt on the CPU every frame while they play, so a machine gets one short bolt at a time and
+        // ordinary particles for the rest. Full presets on every operation cost most of the frame rate.
+        long now = level.getGameTime();
+        if (now >= m.nextArc) {
+            m.nextArc = now + 24;
+            Vec3 top = Vec3.atBottomCenterOf(m.getBlockPos()).add(0, 1.0, 0);
+            Vec3 end = at;
+            if (end.distanceToSqr(top) < 2.5) {
+                // the machine's own effect has nowhere to reach, so it strikes a spot in its field
+                var random = level.getRandom();
+                int size = Math.max(3, m.size());
+                end = Vec3.atBottomCenterOf(m.center()).add(random.nextInt(size) - size / 2, 0.1, random.nextInt(size) - size / 2);
+            }
+            ArcEffects.beam("straight", "lightning").color(CYAN).width(0.6F).life(7).light(0).silent()
+                    .from(Anchor.at(top)).to(Anchor.at(end)).play(level);
+        }
         int count = preset.equals("dissolve") ? 6 : 10;
         double spread = radius * 0.4;
         level.sendParticles(new DustParticleOptions(CYAN, 0.9F), at.x, at.y, at.z, count, spread, spread, spread, 0);
