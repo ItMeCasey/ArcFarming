@@ -1,18 +1,66 @@
 package com.itmecasey.arcfarming.neoforge.dev;
 
-import com.itmecasey.arcfarming.ModInfo;
+import com.itmecasey.arcdriller.Augments;
+import com.itmecasey.arcfarming.Kind;
+import com.itmecasey.arcfarming.ModContent;
+import com.itmecasey.arcfarming.Names;
+import com.itmecasey.arcfarming.block.FencePostBlockEntity;
+import com.itmecasey.arcfarming.block.MachineBlockEntity;
+import com.itmecasey.arcfarming.logic.Dock;
+import com.itmecasey.arcfarming.logic.Fields;
+import com.itmecasey.arcfarming.logic.Ranch;
+import com.itmecasey.arcfarming.logic.Reactor;
+import com.itmecasey.barelycore.api.compat.BarelyCoreFluidStack;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
-/** Headless self test: runs on a real server at startup, prints SELFTEST lines and stops the server. Add a check per feature. */
+/** Headless self test: builds each machine on a real server, runs it and prints SELFTEST lines, then stops the server. */
 public final class SelfTest {
     private static int failures;
+    private static int ticks;
+    private static final BlockPos AT = new BlockPos(8, 200, 8);
 
     private SelfTest() {
     }
 
     public static void install() {
-        BarelyCoreEvents.serverStarted(SelfTest::run);
+        BarelyCoreEvents.serverStarted(server -> server.overworld().setChunkForced(0, 0, true));
+        BarelyCoreEvents.serverTick(server -> {
+            int now = ++ticks;
+            try {
+                if (now == 100) {
+                    failures = 0;
+                    run(server.overworld());
+                } else if (now == 200) {
+                    later(server);
+                }
+            } catch (Throwable t) {
+                t.printStackTrace();
+                check("self test threw " + t, false);
+                done(server);
+            }
+        });
     }
 
     private static void check(String name, boolean ok) {
@@ -22,15 +70,194 @@ public final class SelfTest {
         System.out.println("SELFTEST " + (ok ? "PASS " : "FAIL ") + name);
     }
 
-    private static void run(MinecraftServer server) {
-        failures = 0;
-        try {
-            check("server started with " + ModInfo.ID + " loaded", server.overworld() != null);
-        } catch (Throwable t) {
-            t.printStackTrace();
-            check("self test threw " + t, false);
-        }
+    private static void done(MinecraftServer server) {
         System.out.println("SELFTEST DONE failures=" + failures);
         server.halt(false);
+    }
+
+    private static MachineBlockEntity place(ServerLevel level, BlockPos pos, Kind kind) {
+        level.setBlock(pos, ModContent.MACHINES.get(kind).defaultBlockState(), 3);
+        MachineBlockEntity machine = (MachineBlockEntity) level.getBlockEntity(pos);
+        if (kind != Kind.REACTOR) {
+            machine.battery().set(kind.capacity);
+        }
+        return machine;
+    }
+
+    private static void clear(ServerLevel level) {
+        for (BlockPos p : BlockPos.betweenClosed(AT.offset(-7, -3, -7), AT.offset(7, 12, 7))) {
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        }
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(AT).inflate(20)).forEach(ItemEntity::discard);
+        level.getEntitiesOfClass(Animal.class, new AABB(AT).inflate(20)).forEach(Animal::discard);
+    }
+
+    private static int count(MachineBlockEntity m, net.minecraft.world.item.Item item) {
+        int n = 0;
+        for (int i = 0; i < m.kind.slots; i++) {
+            if (m.getItem(i).is(item)) {
+                n += m.getItem(i).getCount();
+            }
+        }
+        return n;
+    }
+
+    private static Animal spawn(ServerLevel level, net.minecraft.world.entity.EntityType<? extends Animal> type, BlockPos pos) {
+        Animal animal = type.create(level, EntitySpawnReason.TRIGGERED);
+        animal.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        animal.setNoAi(true);
+        animal.setNoGravity(true);
+        level.addFreshEntity(animal);
+        return animal;
+    }
+
+    private static void run(ServerLevel level) {
+        check("every block name has a block", ModContent.blocks().keySet().equals(Set.copyOf(Names.BLOCKS)));
+        check("every item name has an item", ModContent.items().keySet().equals(Set.copyOf(Names.ITEMS)));
+        check("replant chip is an Arc Driller augment", Augments.chip("replant") == ModContent.items().get("replant_upgrade"));
+        check("magnet chip is an Arc Driller augment", Augments.chip("magnet") == ModContent.items().get("magnet_upgrade"));
+        var recipes = level.getServer().getRecipeManager().getRecipes().stream()
+                .filter(r -> r.id().identifier().getNamespace().equals("arcfarming")).count();
+        check("15 recipes load (" + recipes + ")", recipes == 15);
+        clear(level);
+
+        BlockState ripe = ((CropBlock) Blocks.WHEAT).getStateForAge(7);
+        BlockPos crop = AT.east();
+        level.setBlock(crop.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+        level.setBlock(crop, ripe, 2);
+        MachineBlockEntity harvester = place(level, AT, Kind.HARVESTER);
+        int before = harvester.energy();
+        Fields.harvest(level, AT, harvester);
+        check("harvester breaks ripe wheat", level.getBlockState(crop).isAir());
+        check("harvester stores the wheat", count(harvester, Items.WHEAT) > 0);
+        check("harvesting costs 60 FE", before - harvester.energy() == 60);
+        level.setBlock(crop, Blocks.WHEAT.defaultBlockState(), 2);
+        Fields.harvest(level, AT, harvester);
+        check("harvester leaves young wheat", level.getBlockState(crop).is(Blocks.WHEAT));
+
+        level.setBlock(crop, ripe, 2);
+        harvester.setItem(27, new ItemStack(ModContent.items().get("replant_upgrade")));
+        Fields.harvest(level, AT, harvester);
+        BlockState replanted = level.getBlockState(crop);
+        check("replant chip puts the crop back", replanted.is(Blocks.WHEAT) && ((CropBlock) Blocks.WHEAT).getAge(replanted) == 0);
+
+        BlockPos house = AT.offset(0, 6, 4);
+        level.setBlock(house, Blocks.OAK_LOG.defaultBlockState(), 2);
+        level.setBlock(house.above(), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), 2);
+        check("logs without natural leaves are not a tree", Fields.tree(level, house).isEmpty());
+        level.setBlock(house.above(), Blocks.OAK_LEAVES.defaultBlockState(), 2);
+        check("logs with natural leaves are a tree", Fields.tree(level, house).size() == 2);
+
+        clear(level);
+        level.setBlock(AT.east().below(), Blocks.FARMLAND.defaultBlockState(), 2);
+        MachineBlockEntity planter = place(level, AT, Kind.PLANTER);
+        planter.setItem(0, new ItemStack(Items.WHEAT_SEEDS, 4));
+        level.setBlock(AT.east().above(3), Blocks.GLOWSTONE.defaultBlockState(), 2);
+        planter.memory.put(AT.east(), Items.CARROT);
+        Fields.plant(level, AT, planter);
+        check("planter waits for the remembered crop", level.getBlockState(AT.east()).isAir());
+        planter.setItem(1, new ItemStack(Items.CARROT, 4));
+        for (int i = 0; i < 40 && level.getBlockState(AT.east()).isAir(); i++) {
+            level.getLightEngine().runLightUpdates();
+            Fields.plant(level, AT, planter);
+        }
+        check("planter plants the remembered crop", level.getBlockState(AT.east()).is(Blocks.CARROTS));
+
+        clear(level);
+        BlockPos dry = AT.offset(2, -1, 0);
+        level.setBlock(dry, Blocks.FARMLAND.defaultBlockState(), 2);
+        level.setBlock(AT.offset(-2, -1, 0), Blocks.DIRT.defaultBlockState(), 2);
+        MachineBlockEntity pylon = place(level, AT, Kind.PYLON);
+        check("pylon takes water", pylon.tank().insert(new BarelyCoreFluidStack(Fluids.WATER, 2000), false) == 2000);
+        check("pylon refuses lava", pylon.tank().insert(new BarelyCoreFluidStack(Fluids.LAVA, 1000), true) == 0);
+        Fields.water(level, AT, pylon, true);
+        check("pylon hydrates farmland", level.getBlockState(dry).getValue(FarmlandBlock.MOISTURE) == 7);
+        check("pylon tills dirt", level.getBlockState(AT.offset(-2, -1, 0)).is(Blocks.FARMLAND));
+
+        clear(level);
+        MachineBlockEntity reactor = place(level, AT, Kind.REACTOR);
+        reactor.setItem(0, new ItemStack(Items.WHEAT, 20));
+        check("reactor makes 40 FE a tick", Reactor.power(reactor) && reactor.energy() == 40 && count(reactor, Items.WHEAT) == 19);
+        reactor.fuelMode = true;
+        for (int i = 0; i < 10; i++) {
+            Reactor.refine(reactor);
+        }
+        check("reactor refines 1000 mB from 10 wheat", reactor.tank().getStack(0).amount() == 1000);
+        reactor.setItem(1, new ItemStack(ModContent.EMPTY_CANISTER));
+        Reactor.refine(reactor);
+        check("reactor fills a canister", count(reactor, ModContent.CANISTER) == 1);
+        reactor.setItem(0, ItemStack.EMPTY);
+        reactor.work = 0;
+        reactor.tank().extract(0, 100_000, false);
+        Reactor.power(reactor);
+        check("a canister burns for 120k FE", reactor.work == Reactor.FE_PER_CANISTER - 40 && count(reactor, ModContent.EMPTY_CANISTER) == 1);
+
+        clear(level);
+        MachineBlockEntity rancher = place(level, AT, Kind.RANCHER);
+        spawn(level, EntityTypes.COW, AT.above());
+        Ranch.rancher(level, AT, rancher);
+        check("rancher milks a cow", rancher.tank().getStack(0).amount() == 1000);
+
+        clear(level);
+        MachineBlockEntity breeder = place(level, AT, Kind.BREEDER);
+        Animal one = spawn(level, EntityTypes.COW, AT.east());
+        Animal two = spawn(level, EntityTypes.COW, AT.west());
+        breeder.setItem(0, new ItemStack(Items.WHEAT, 8));
+        breeder.penCap = 2;
+        Ranch.breeder(level, AT, breeder);
+        check("breeder does nothing at the pen cap", !one.isInLove() && !two.isInLove());
+        breeder.penCap = 20;
+        Ranch.breeder(level, AT, breeder);
+        check("breeder feeds a pair", one.isInLove() && two.isInLove() && count(breeder, Items.WHEAT) == 6);
+
+        clear(level);
+        MachineBlockEntity separator = place(level, AT, Kind.SEPARATOR);
+        Animal baby = spawn(level, EntityTypes.COW, AT.east());
+        baby.setAge(-24000);
+        separator.dropPoint = AT.offset(6, 0, 6);
+        Ranch.separator(level, AT, separator);
+        check("separator moves a baby to the drop point", baby.blockPosition().equals(AT.offset(6, 1, 6)));
+
+        clear(level);
+        level.setBlock(AT, ModContent.FENCE.defaultBlockState(), 3);
+        level.setBlock(AT.east(5), ModContent.FENCE.defaultBlockState(), 3);
+        FencePostBlockEntity post = (FencePostBlockEntity) level.getBlockEntity(AT);
+        post.battery().set(25_000);
+        post.rebuild(level);
+        check("fence posts link with a barrier", level.getBlockState(AT.east(2)).is(ModContent.BARRIER));
+        BlockState barrier = level.getBlockState(AT.east(2));
+        Animal cow = spawn(level, EntityTypes.COW, AT.above(5));
+        check("barrier is solid to a cow", !barrier.getCollisionShape(level, AT.east(2), CollisionContext.of(cow)).isEmpty());
+        ItemEntity stick = new ItemEntity(level, AT.getX(), AT.getY(), AT.getZ(), new ItemStack(Items.STICK));
+        check("barrier is open to an item", barrier.getCollisionShape(level, AT.east(2), CollisionContext.of(stick)).isEmpty());
+        post.battery().set(0);
+        post.rebuild(level);
+        check("an unpowered fence has no barrier", level.getBlockState(AT.east(2)).isAir());
+
+        clear(level);
+        MachineBlockEntity full = place(level, AT, Kind.HARVESTER);
+        full.setItem(0, new ItemStack(Items.DIAMOND, 3));
+        level.destroyBlock(AT, true);
+        List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(AT).inflate(4), e -> e.getItem().is(Items.DIAMOND));
+        check("a broken machine drops its contents", dropped.stream().mapToInt(e -> e.getItem().getCount()).sum() == 3);
+
+        clear(level);
+        place(level, AT, Kind.DOCK);
+        check("sounds are registered", Names.SOUNDS.stream()
+                .allMatch(n -> BuiltInRegistries.SOUND_EVENT.containsKey(ModContent.id(n))));
+    }
+
+    private static List<? extends net.minecraft.world.entity.Entity> drones(ServerLevel level) {
+        return level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(AT).inflate(12),
+                e -> e instanceof Display.ItemDisplay && e.entityTags().contains(Dock.TAG + "@" + AT.asLong()));
+    }
+
+    private static void later(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        check("the dock flies one drone", drones(level).size() == 1);
+        level.setBlock(AT, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        check("breaking the dock removes the drone", drones(level).stream().allMatch(e -> e.isRemoved()));
+        level.setChunkForced(0, 0, false);
+        done(server);
     }
 }

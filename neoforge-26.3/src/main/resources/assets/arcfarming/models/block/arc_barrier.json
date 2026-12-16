@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": {
+      "sprite": "arcfarming:block/arc_barrier",
+      "force_translucent": true
+    }
+  }
+}
