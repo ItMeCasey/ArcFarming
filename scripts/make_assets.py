@@ -373,6 +373,8 @@ def sounds():
                "breeder": "block.note_block.chime", "mob_separator": "block.beacon.activate", "hydro_pylon": "block.beacon.ambient",
                "bio_reactor": "block.brewing_stand.brew", "drone_dock": "block.note_block.bit", "fence": "block.beacon.ambient",
                "wand": "block.amethyst_block.hit"}
+    if (ASSETS / "sounds.json").exists():
+        return  # the sound chooser owns it from here
     write(ASSETS / "sounds.json", {k: {"sounds": [{"name": "minecraft:" + v, "type": "event"}]} for k, v in vanilla.items()})
 
 

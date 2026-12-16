@@ -13,3 +13,4 @@ release/
 *.iml
 __pycache__/
 *.pyc
+sound-review/takes/
