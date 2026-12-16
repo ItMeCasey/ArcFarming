@@ -8,6 +8,7 @@ import com.itmecasey.arcfarming.Rules;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.arcfarming.script.ScriptEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerLevel;
@@ -92,7 +93,12 @@ public final class Logic {
         if (!m.effects) {
             return;
         }
-        ArcEffects.preset(preset).color(CYAN).radius(radius).count(preset.equals("orbs") ? 3 : 0).life(life).light(0).silent().from(Anchor.at(at)).at(at).play(level);
+        if (preset.equals("orbs")) {
+            // ordinary particles: the Arc Effects orbs cost over half the frame rate with a few machines running
+            level.sendParticles(new DustParticleOptions(CYAN, 0.9F), at.x, at.y, at.z, 8, radius * 0.4, radius * 0.35, radius * 0.4, 0);
+            return;
+        }
+        ArcEffects.preset(preset).color(CYAN).radius(radius).life(life).light(0).silent().from(Anchor.at(at)).at(at).play(level);
     }
 
     public static void sound(MachineBlockEntity m, ServerLevel level, BlockPos pos, String name) {
