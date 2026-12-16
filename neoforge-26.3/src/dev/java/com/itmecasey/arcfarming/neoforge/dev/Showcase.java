@@ -144,11 +144,6 @@ public final class Showcase {
             if (minecraft.gui.screen() instanceof MachineScreen screen) {
                 screen.showTab(new String[] {"SIDES", "AREA", "SETTINGS"}[shot.screen() - 2]);
             }
-            for (var child : minecraft.gui.screen().children()) {
-                if (child instanceof SidePanel panel) {
-                    panel.setOpen(true);
-                }
-            }
         } else if (phase == step - 2) {
             Screenshot.grab(minecraft.gameDirectory, "showcase_" + index + ".png", minecraft.gameRenderer.mainRenderTarget(),
                     1, message -> { });

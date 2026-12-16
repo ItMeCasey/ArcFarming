@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import com.itmecasey.barelycore.api.client.CoreWidget;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -32,7 +31,7 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
     private Gauge energy;
     private Gauge fluid;
     private SettingsPages pages;
-    private final List<CoreWidget> machineWidgets = new ArrayList<>();
+    private final List<java.util.function.Consumer<Boolean>> machineWidgets = new ArrayList<>();
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, MachineMenu.width(menu.kind), MachineMenu.HEIGHT);
@@ -68,9 +67,14 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
         addExtraArea(strip::area);
     }
 
-    private <T extends CoreWidget> T machineWidget(T widget) {
-        machineWidgets.add(widget);
+    private Gauge machineWidget(Gauge widget) {
+        machineWidgets.add(shown -> widget.visible = shown);
         return addRenderableWidget(widget);
+    }
+
+    private void machineWidget(TextButton widget) {
+        machineWidgets.add(shown -> widget.visible = shown);
+        addRenderableWidget(widget);
     }
 
     /** Opens a tab by name, for the showcase's photographs. */
@@ -94,7 +98,7 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
     @Override
     protected void updateWidgets() {
         boolean machine = pages.page() == SettingsPages.Page.MACHINE;
-        machineWidgets.forEach(widget -> widget.visible = machine);
+        machineWidgets.forEach(widget -> widget.accept(machine));
         energy.update(menu.energy(), menu.kind.capacity, 0xFF00D2FF);
         if (fluid != null) {
             Fluid held = BuiltInRegistries.FLUID.byId(menu.fluidId());
