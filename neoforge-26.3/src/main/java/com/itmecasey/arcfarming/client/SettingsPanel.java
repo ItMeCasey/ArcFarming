@@ -176,7 +176,7 @@ public final class SettingsPanel implements SidePanel.Content {
 
     @Override
     public int height() {
-        return MachineMenu.HEIGHT;
+        return TOP - 4 + sides.height() + 4;
     }
 
     @Override

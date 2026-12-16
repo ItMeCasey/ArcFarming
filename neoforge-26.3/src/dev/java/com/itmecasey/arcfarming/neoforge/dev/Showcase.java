@@ -102,8 +102,8 @@ public final class Showcase {
     }
 
     private static final Shot[] SHOTS = {
-            new Shot(2, 0.5, 2.6, -1.0, 58, 0), new Shot(0, 0.5, 4.5, -6.5, 32, 0), new Shot(5, 0.5, 1.4, -1.9, 22, 0),
-            new Shot(9, -3.5, 2.6, -9.5, 18, 0), new Shot(8, 4.5, 4.0, -5.5, 30, 0),
+            new Shot(0, 0.5, 1.0, -2.5, 20, 1), new Shot(0, 0.5, 4.5, -6.5, 32, 0), new Shot(5, 0.5, 1.4, -1.9, 22, 0),
+            new Shot(6, 0.5, 1.0, -2.5, 20, 1), new Shot(8, 4.5, 4.0, -5.5, 30, 0),
             new Shot(2, 0.5, 1.0, -2.5, 20, 1), new Shot(2, 0.5, 1.0, -2.5, 20, 2), new Shot(4, 0.5, 1.0, -2.5, 20, 1),
             new Shot(3, 0.5, 1.0, -2.5, 20, 3), new Shot(3, 0.5, 1.0, -2.5, 20, 4)};
 

@@ -34,9 +34,9 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
     private SettingsPanel settings;
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, MachineMenu.width(menu.kind), MachineMenu.HEIGHT);
-        inventoryLabelX = 8 + (MachineMenu.width(menu.kind) - 176) / 2;
-        inventoryLabelY = MachineMenu.INVENTORY_Y - 11;
+        super(menu, inventory, title, MachineMenu.WIDTH, MachineMenu.height(menu.kind));
+        inventoryLabelX = 8;
+        inventoryLabelY = MachineMenu.inventoryY(menu.kind) - 11;
     }
 
     @Override
@@ -50,10 +50,10 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
             }
         }
         int top = MachineMenu.STORAGE_Y;
-        energy = addRenderableWidget(new Gauge(x + 8, y + top, 14, 54, Component.translatable("gui.arcfarming.energy"), "FE"));
+        energy = addRenderableWidget(new Gauge(x + 8, y + top, 14, MachineMenu.rows(menu.kind) * 18, Component.translatable("gui.arcfarming.energy"), "FE"));
         fluid = menu.kind.tank > 0
-                ? addRenderableWidget(new Gauge(x + 8 + MachineMenu.BAR_COLUMN, y + top, 14, 54, Component.translatable("gui.arcfarming.fluid"), "mB")) : null;
-        int right = x + MachineMenu.width(menu.kind) - 8;
+                ? addRenderableWidget(new Gauge(x + 8 + MachineMenu.BAR_COLUMN, y + top, 14, MachineMenu.rows(menu.kind) * 18, Component.translatable("gui.arcfarming.fluid"), "mB")) : null;
+        int right = x + MachineMenu.WIDTH - 8;
         if (menu.kind == Kind.REACTOR) {
             addRenderableWidget(new TextButton(right - 48, y + 36, 48, Component.translatable("gui.arcfarming.mode"),
                     () -> sendButton(MachineMenu.BUTTON_MODE)));
@@ -116,8 +116,8 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
             default -> menu.kind.area == Rules.Area.NONE ? Component.empty() : Component.literal(menu.size() + "x" + menu.size());
         };
         // on the Inventory label's row, against the right edge
-        int lineX = panelLeft() + MachineMenu.width(menu.kind) - 8 - canvas.textWidth(line);
-        canvas.text(line, lineX, panelTop() + MachineMenu.INVENTORY_Y - 11, canvas.color(Color.TEXT_MUTED));
+        int lineX = panelLeft() + MachineMenu.WIDTH - 8 - canvas.textWidth(line);
+        canvas.text(line, lineX, panelTop() + MachineMenu.inventoryY(menu.kind) - 11, canvas.color(Color.TEXT_MUTED));
     }
 
     @Override

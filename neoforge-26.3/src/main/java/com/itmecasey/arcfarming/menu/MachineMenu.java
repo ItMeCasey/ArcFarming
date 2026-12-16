@@ -28,8 +28,7 @@ import net.minecraft.world.item.ItemStack;
 public class MachineMenu extends AbstractContainerMenu {
     public static final int BAR_COLUMN = 18;
     public static final int STORAGE_Y = 36;
-    public static final int INVENTORY_Y = 112;
-    public static final int HEIGHT = 194;
+    public static final int WIDTH = 176;
     /** The upgrade strip starts at the panel's top; Core's layout puts it this far down on its own. */
     public static final int STRIP_LIFT = UpgradeStripLayout.Y;
 
@@ -73,7 +72,7 @@ public class MachineMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.machine = machine;
         this.data = data;
-        int columns = kind == Kind.PLANTER ? 3 : 9;
+        int columns = columns(kind);
         int left = storageLeft(kind);
         for (int i = 0; i < kind.slots; i++) {
             addSlot(slot(i, left + (i % columns) * 18, STORAGE_Y + (i / columns) * 18));
@@ -82,14 +81,14 @@ public class MachineMenu extends AbstractContainerMenu {
         for (int i = 0; i < MachineBlockEntity.CHIPS; i++) {
             addSlot(slot(kind.slots + i, strip.slot(i).x() + 1, strip.slot(i).y() + 1 - STRIP_LIFT));
         }
-        int playerLeft = 8 + (width(kind) - 176) / 2;
+        int playerLeft = 8;
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(playerSlot(inventory, 9 + row * 9 + column, playerLeft + column * 18, INVENTORY_Y + row * 18));
+                addSlot(playerSlot(inventory, 9 + row * 9 + column, playerLeft + column * 18, inventoryY(kind) + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(playerSlot(inventory, column, playerLeft + column * 18, INVENTORY_Y + 58));
+            addSlot(playerSlot(inventory, column, playerLeft + column * 18, inventoryY(kind) + 58));
         }
         addDataSlots(data);
     }
@@ -98,18 +97,37 @@ public class MachineMenu extends AbstractContainerMenu {
         return kind.tank > 0 ? 2 : 1;
     }
 
-    public static int width(Kind kind) {
-        return 176 + BAR_COLUMN * bars(kind);
+    public static int columns(Kind kind) {
+        return switch (kind) {
+            case PLANTER, DOCK -> 3;
+            case RANCHER, BREEDER, REACTOR -> 6;
+            case HARVESTER -> 7;
+            default -> Math.max(1, kind.slots);
+        };
     }
 
+    public static int rows(Kind kind) {
+        return Math.max(3, (kind.slots + columns(kind) - 1) / columns(kind));
+    }
+
+    public static int inventoryY(Kind kind) {
+        return STORAGE_Y + rows(kind) * 18 + 22;
+    }
+
+    public static int height(Kind kind) {
+        return inventoryY(kind) + 82;
+    }
+
+    /** The first slot's x: the slots are centered between the bars and the right side of the panel. */
     public static int storageLeft(Kind kind) {
-        int left = 8 + BAR_COLUMN * bars(kind);
-        return kind == Kind.PLANTER ? left + (162 - 54) / 2 : left;
+        int from = 7 + BAR_COLUMN * bars(kind);
+        int to = WIDTH - 7;
+        return from + (to - from - columns(kind) * 18) / 2 + 1;
     }
 
     /** The chip slots, a few pixels clear of the panel's right edge. */
     public static UpgradeStripLayout strip(Kind kind) {
-        return new UpgradeStripLayout(width(kind) + 4, MachineBlockEntity.CHIPS);
+        return new UpgradeStripLayout(WIDTH + 4, MachineBlockEntity.CHIPS);
     }
 
     private static Kind kindAt(Inventory inventory, BlockPos pos) {
