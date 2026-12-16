@@ -7,6 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -25,6 +30,17 @@ public class FencePostBlockEntity extends BlockEntity {
     private int spans;
     /** A bit per horizontal direction whose fence the player switched off. */
     private int off;
+    /** How far the drawn fence reaches south and east of this post, 0 for none. The client draws the ribbons from these. */
+    private int southSpan;
+    private int eastSpan;
+
+    public int southSpan() {
+        return southSpan;
+    }
+
+    public int eastSpan() {
+        return eastSpan;
+    }
 
     public FencePostBlockEntity(BlockPos pos, BlockState state) {
         super(ModContent.FENCE_ENTITY, pos, state);
@@ -109,11 +125,19 @@ public class FencePostBlockEntity extends BlockEntity {
 
     public void rebuild(ServerLevel level) {
         List<BlockPos> wanted = new ArrayList<>();
+        int south = 0;
+        int east = 0;
         spans = 0;
         for (Direction direction : new Direction[] {Direction.SOUTH, Direction.EAST}) {
             FencePostBlockEntity other = nearest(level, direction);
             if (other == null || closed(direction) || other.closed(direction.getOpposite())) {
                 continue;
+            }
+            int length = other.worldPosition.distManhattan(worldPosition);
+            if (direction == Direction.SOUTH) {
+                south = length;
+            } else {
+                east = length;
             }
             spans++;
             for (BlockPos at = worldPosition.relative(direction); !at.equals(other.worldPosition); at = at.relative(direction)) {
@@ -123,7 +147,10 @@ public class FencePostBlockEntity extends BlockEntity {
         }
         if (battery.amount() < Math.max(1, FarmConfig.fencePower.get() * spans)) {
             wanted.clear();
+            south = 0;
+            east = 0;
         }
+        show(level, south, east);
         for (BlockPos old : placed) {
             if (!wanted.contains(old) && level.getBlockState(old).is(ModContent.BARRIER)) {
                 level.setBlock(old, Blocks.AIR.defaultBlockState(), 3);
@@ -141,6 +168,24 @@ public class FencePostBlockEntity extends BlockEntity {
             }
         }
         setChanged();
+    }
+
+    private void show(ServerLevel level, int south, int east) {
+        if (south != southSpan || east != eastSpan) {
+            southSpan = south;
+            eastSpan = east;
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     private void clear(ServerLevel level) {
@@ -166,6 +211,8 @@ public class FencePostBlockEntity extends BlockEntity {
         battery.save(out, "energy");
         out.putInt("spans", spans);
         out.putInt("off", off);
+        out.putInt("south", southSpan);
+        out.putInt("east", eastSpan);
         StringBuilder text = new StringBuilder();
         placed.forEach(p -> text.append(p.asLong()).append(';'));
         out.putString("placed", text.toString());
@@ -177,6 +224,8 @@ public class FencePostBlockEntity extends BlockEntity {
         battery.load(input, "energy");
         spans = input.getIntOr("spans", 0);
         off = input.getIntOr("off", 0);
+        southSpan = input.getIntOr("south", 0);
+        eastSpan = input.getIntOr("east", 0);
         placed.clear();
         for (String entry : input.getStringOr("placed", "").split(";")) {
             if (!entry.isEmpty()) {

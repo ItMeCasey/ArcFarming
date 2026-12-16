@@ -285,6 +285,8 @@ def models():
     item_def("harvester_drone", f"{MOD}:item/harvester_drone")
 
     ribbon()
+    (ASSETS / "textures/misc").mkdir(parents=True, exist_ok=True)
+    Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(ASSETS / "textures/misc/white.png")
 
 
 def ribbon():
