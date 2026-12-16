@@ -93,7 +93,7 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
     private static Column column(float s, float start, float end, float time, float phase) {
         // long, slow curves only: anything shorter than a couple of blocks stops reading as a ribbon
         float pinned = smooth((s - start) / 1.6F) * smooth((end - s) / 1.6F);
-        float size = 0.17F + 0.05F * sin(0.23F * s - 0.35F * time + phase * 1.7F);
+        float size = 0.06F + 0.015F * sin(0.23F * s - 0.35F * time + phase * 1.7F);
         float wave = 0.72F * sin(0.95F * s - 1.05F * time + phase)
                 + 0.28F * sin(1.55F * s - 1.45F * time + phase * 2.3F);
         float across = size * wave * pinned;
