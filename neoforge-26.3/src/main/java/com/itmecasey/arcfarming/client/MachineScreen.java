@@ -8,7 +8,6 @@ import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.screen.CoreContainerScreen;
 import com.itmecasey.barelycore.api.client.widget.Gauge;
 import com.itmecasey.barelycore.api.client.widget.SidePanel;
-import com.itmecasey.barelycore.api.client.widget.TextButton;
 import com.itmecasey.barelycore.api.client.widget.UpgradeStrip;
 import com.itmecasey.barelycore.api.layout.Dock;
 import com.itmecasey.barelycore.api.layout.UpgradeStripLayout;
@@ -53,11 +52,6 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
         energy = addRenderableWidget(new Gauge(x + 8, y + top, 14, MachineMenu.rows(menu.kind) * 18, Component.translatable("gui.arcfarming.energy"), "FE"));
         fluid = menu.kind.tank > 0
                 ? addRenderableWidget(new Gauge(x + 8 + MachineMenu.BAR_COLUMN, y + top, 14, MachineMenu.rows(menu.kind) * 18, Component.translatable("gui.arcfarming.fluid"), "mB")) : null;
-        int right = x + MachineMenu.WIDTH - 8;
-        if (menu.kind == Kind.BREEDER) {
-            addRenderableWidget(new TextButton(right - 25, y + 20, 12, Component.literal("-"), () -> sendButton(MachineMenu.BUTTON_CAP_DOWN)));
-            addRenderableWidget(new TextButton(right - 12, y + 20, 12, Component.literal("+"), () -> sendButton(MachineMenu.BUTTON_CAP_UP)));
-        }
         UpgradeStripLayout layout = MachineMenu.strip(menu.kind);
         UpgradeStrip strip = new UpgradeStrip(x, y - MachineMenu.STRIP_LIFT, layout, i -> menu.slots.get(menu.kind.slots + i).hasItem(),
                 List.of(chip("range"), chip("speed"), chip("fortune")));

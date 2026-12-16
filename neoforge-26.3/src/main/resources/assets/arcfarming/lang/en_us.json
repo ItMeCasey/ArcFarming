@@ -47,6 +47,7 @@
   "gui.arcfarming.mode.fe": "FE",
   "gui.arcfarming.mode.fuel": "Bio-Fuel",
   "gui.arcfarming.cap": "Pen Cap: %s",
+  "gui.arcfarming.pen_cap": "Pen Cap",
   "message.arcfarming.linked": "Linked",
   "message.arcfarming.drop_point": "Drop point: %s %s %s",
   "message.arcfarming.animals": "  Animals: %s",

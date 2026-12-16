@@ -191,7 +191,8 @@ public final class SettingsPanel implements SidePanel.Content {
 
     @Override
     public int height() {
-        return TOP - 4 + sides.height() + 4;
+        int rows = toggles.size() + (menu.kind == Kind.BREEDER ? 2 : 0);
+        return Math.max(TOP + sides.height(), TOP + rows * ROW);
     }
 
     @Override
@@ -238,6 +239,14 @@ public final class SettingsPanel implements SidePanel.Content {
                     canvas.fill(knob, y + 2, knob + 8, y + 10, canvas.color(on ? Color.ACCENT : Color.TEXT_MUTED));
                     y += ROW;
                 }
+                if (menu.kind == Kind.BREEDER) {
+                    canvas.text(Component.translatable("gui.arcfarming.pen_cap"), left + PAD, y + 2, canvas.color(Color.TEXT));
+                    y += ROW;
+                    Component value = Component.literal(String.valueOf(menu.penCap()));
+                    canvas.text(value, left + WIDTH / 2 - canvas.textWidth(value) / 2, y + 2, canvas.color(Color.TEXT));
+                    button(canvas, left + PAD, y, "-", mouseX, mouseY);
+                    button(canvas, left + WIDTH - PAD - 12, y, "+", mouseX, mouseY);
+                }
             }
         }
     }
@@ -283,6 +292,14 @@ public final class SettingsPanel implements SidePanel.Content {
         }
         int row = (int) (y - TOP) / ROW;
         if (page == Page.SETTINGS) {
+            if (menu.kind == Kind.BREEDER && row == toggles.size() + 1) {
+                if (x >= PAD && x < PAD + 12) {
+                    send.accept(MachineMenu.BUTTON_CAP_DOWN);
+                } else if (x >= WIDTH - PAD - 12 && x < WIDTH - PAD) {
+                    send.accept(MachineMenu.BUTTON_CAP_UP);
+                }
+                return true;
+            }
             if (row < toggles.size() && x >= WIDTH - PAD - SWITCH_WIDTH && !(toggles.get(row).radio && toggles.get(row).on.getAsBoolean())) {
                 send.accept(toggles.get(row).button);
             }

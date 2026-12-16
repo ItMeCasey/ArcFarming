@@ -453,7 +453,7 @@ def lang():
         "message.arcfarming.fence_on": "Fence on", "message.arcfarming.fence_off": "Fence off",
         "itemGroup.arcfarming": "Arc Farming", "gui.arcfarming.energy": "Energy", "gui.arcfarming.fluid": "Tank",
         "gui.arcfarming.grid": "Grid", "gui.arcfarming.mode": "Mode", "gui.arcfarming.mode.fe": "FE", "gui.arcfarming.mode.fuel": "Bio-Fuel",
-        "gui.arcfarming.cap": "Pen Cap: %s",
+        "gui.arcfarming.cap": "Pen Cap: %s", "gui.arcfarming.pen_cap": "Pen Cap",
         "message.arcfarming.linked": "Linked", "message.arcfarming.drop_point": "Drop point: %s %s %s",
         "message.arcfarming.animals": "  Animals: %s", "message.arcfarming.crops": "  Mature: %s / %s",
         "fluid.arcfarming.bio_fuel": "Bio-Fuel", "fluid_type.arcfarming.bio_fuel": "Bio-Fuel", "block.arcfarming.bio_fuel": "Bio-Fuel",
