@@ -320,8 +320,12 @@ K = (24, 26, 33, 255)
 
 
 def icon(name, paint):
-    img = Image.new("RGBA", (16, 16))
-    paint(img)
+    art = ROOT / f"scripts/item_art/{name}.png"
+    if art.exists():
+        img = Image.open(art).convert("RGBA")
+    else:
+        img = Image.new("RGBA", (16, 16))
+        paint(img)
     (ASSETS / "textures/item").mkdir(parents=True, exist_ok=True)
     img.save(ASSETS / f"textures/item/{name}.png")
     parent = "minecraft:item/handheld" if name == "livestock_wand" else "minecraft:item/generated"

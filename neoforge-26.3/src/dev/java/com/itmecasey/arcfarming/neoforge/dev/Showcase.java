@@ -1,10 +1,12 @@
 package com.itmecasey.arcfarming.neoforge.dev;
 
 import com.itmecasey.arcfarming.Kind;
+import com.itmecasey.arcfarming.Menus;
 import com.itmecasey.arcfarming.ModContent;
 import com.itmecasey.arcfarming.block.FencePostBlockEntity;
 import com.itmecasey.arcfarming.block.MachineBlockEntity;
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
+import com.itmecasey.barelycore.api.client.widget.SidePanel;
 import com.itmecasey.barelycore.api.compat.BarelyCoreFluidStack;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import java.io.IOException;
@@ -95,29 +97,57 @@ public final class Showcase {
         }
     }
 
+    /** A photograph: the station, the camera relative to it, and whether to open its screen (1) with its settings (2). */
+    private record Shot(int station, double dx, double dy, double dz, int pitch, int screen) {
+    }
+
+    private static final Shot[] SHOTS = {
+            new Shot(2, 0.5, 2.6, -1.0, 58, 0), new Shot(0, 0.5, 4.5, -6.5, 32, 0), new Shot(5, 0.5, 1.4, -1.9, 22, 0),
+            new Shot(9, -3.5, 2.6, -9.5, 18, 0), new Shot(8, 4.5, 4.0, -5.5, 30, 0),
+            new Shot(2, 0.5, 1.0, -2.5, 20, 1), new Shot(2, 0.5, 1.0, -2.5, 20, 2), new Shot(4, 0.5, 1.0, -2.5, 20, 1),
+            new Shot(3, 0.5, 1.0, -2.5, 20, 2)};
+
     private static void shots(Minecraft minecraft) {
-        int step = 120;
-        int station = shotTicks / step;
+        int step = 140;
+        int index = shotTicks / step;
         int phase = shotTicks % step;
         shotTicks++;
-        if (station >= NAMES.length) {
+        if (index >= SHOTS.length) {
             System.out.println("ARCFARMING-SHOWCASE shots done");
             minecraft.stop();
             return;
         }
+        Shot shot = SHOTS[index];
+        BlockPos c = at(shot.station());
+        MinecraftServer server = minecraft.getSingleplayerServer();
         if (phase == 0) {
-            BlockPos c = at(station);
-            MinecraftServer server = minecraft.getSingleplayerServer();
             server.execute(() -> {
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                    player.closeContainer();
                     player.getAbilities().flying = true;
                     player.onUpdateAbilities();
+                    player.getInventory().setSelectedSlot(8);
+                    player.getInventory().setItem(8, ItemStack.EMPTY);
                     server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "tp "
-                            + player.getScoreboardName() + " " + (c.getX() + 0.5) + " " + (ground + 4.5) + " " + (c.getZ() - 6.5) + " 0 32");
+                            + player.getScoreboardName() + " " + (c.getX() + shot.dx()) + " " + (ground + shot.dy()) + " "
+                            + (c.getZ() + shot.dz()) + " 0 " + shot.pitch());
                 }
             });
+        } else if (phase == 60 && shot.screen() > 0) {
+            server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+                if (player.level().getBlockEntity(c) instanceof MachineBlockEntity machine) {
+                    Menus.MACHINE.open(player, machine.getDisplayName(), c, (id, inventory, opener) -> machine.createMenu(id, inventory, opener));
+                }
+            });
+        } else if (phase == 100 && shot.screen() == 2 && minecraft.gui.screen() != null) {
+            for (var child : minecraft.gui.screen().children()) {
+                if (child instanceof SidePanel panel) {
+                    panel.setOpen(true);
+                }
+            }
         } else if (phase == step - 2) {
-            Screenshot.grab(minecraft.gameDirectory, "showcase_" + station + ".png", minecraft.gameRenderer.mainRenderTarget(),
+            Screenshot.grab(minecraft.gameDirectory, "showcase_" + index + ".png", minecraft.gameRenderer.mainRenderTarget(),
                     1, message -> { });
         }
     }
@@ -359,7 +389,7 @@ public final class Showcase {
         if (level.getBlockEntity(at(7)) instanceof MachineBlockEntity breeder) {
             breeder.setItem(0, new ItemStack(Items.WHEAT, 64));
         }
-        if (second % 4 == 0) {
+        if (second % 4 == 0 && !"shots".equals(System.getenv("ARCFARMING_SHOWCASE"))) {
             var random = level.getRandom();
             BlockPos d = at(5);
             if (level.getEntitiesOfClass(ItemEntity.class, new AABB(d).inflate(7)).size() < 8) {

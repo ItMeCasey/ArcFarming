@@ -1,6 +1,6 @@
 # TODO
 
-From Casey's playtest. Not started until Casey says so.
+From Casey's playtest. All done 2026-12-16, waiting for Casey to check them in game.
 
 ## All machines
 1. Let the player move where the work area is (fundamental change).

@@ -10,6 +10,7 @@ import com.itmecasey.barelycore.api.client.widget.Gauge;
 import com.itmecasey.barelycore.api.client.widget.SidePanel;
 import com.itmecasey.barelycore.api.client.widget.TextButton;
 import com.itmecasey.barelycore.api.client.widget.UpgradeStrip;
+import com.itmecasey.barelycore.api.layout.Dock;
 import com.itmecasey.barelycore.api.layout.UpgradeStripLayout;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
 import java.util.ArrayList;
@@ -43,6 +44,12 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
         energy = addRenderableWidget(new Gauge(x + 8, y + 36, 14, 54, Component.translatable("gui.arcfarming.energy"), "FE"));
         if (menu.kind.tank > 0) {
             fluid = addRenderableWidget(new Gauge(x + 8 + MachineMenu.BAR_COLUMN, y + 36, 14, 54, Component.translatable("gui.arcfarming.fluid"), "mB"));
+        }
+        // the settings window opens to the left: the upgrade slots take the room on the right
+        for (var child : children()) {
+            if (child instanceof SidePanel panel) {
+                panel.place(new Dock(true, x + 4, x - panel.contentWidth() - 3), panel.toggleArea().y(), y);
+            }
         }
         int right = x + MachineMenu.width(menu.kind) - 8;
         if (menu.kind == Kind.REACTOR) {
