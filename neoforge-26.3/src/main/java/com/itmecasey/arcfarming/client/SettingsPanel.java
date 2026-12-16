@@ -52,7 +52,11 @@ public final class SettingsPanel implements SidePanel.Content {
     private static final int ROW = 20;
     private static final int SWITCH_WIDTH = 22;
 
-    private record Toggle(String key, BooleanSupplier on, int button) {
+    /** A row of the Settings tab: a slide switch, or one choice of a radio group. */
+    private record Toggle(String key, BooleanSupplier on, int button, boolean radio) {
+        Toggle(String key, BooleanSupplier on, int button) {
+            this(key, on, button, false);
+        }
     }
 
     private final MachineMenu menu;
@@ -154,7 +158,8 @@ public final class SettingsPanel implements SidePanel.Content {
         Toggle effects = new Toggle("effects", menu::effects, MachineMenu.BUTTON_EFFECTS);
         List<Toggle> all = new ArrayList<>();
         if (menu.kind == Kind.REACTOR) {
-            all.add(new Toggle("mode.fuel", menu::fuelMode, MachineMenu.BUTTON_MODE));
+            all.add(new Toggle("mode.fe", () -> !menu.fuelMode(), MachineMenu.BUTTON_MODE, true));
+            all.add(new Toggle("mode.fuel", menu::fuelMode, MachineMenu.BUTTON_MODE, true));
         }
         if (area) {
             all.add(grid);
@@ -218,6 +223,15 @@ public final class SettingsPanel implements SidePanel.Content {
                 for (Toggle toggle : toggles) {
                     boolean on = toggle.on.getAsBoolean();
                     canvas.text(Component.translatable("gui.arcfarming." + toggle.key), left + PAD, y + 2, canvas.color(Color.TEXT));
+                    if (toggle.radio) {
+                        int rx = left + WIDTH - PAD - 12;
+                        Panels.button(canvas, rx, y, 12, 12, inside(mouseX, mouseY, rx, y, 12, 12), false);
+                        if (on) {
+                            canvas.fill(rx + 3, y + 3, rx + 9, y + 9, canvas.color(Color.ACCENT));
+                        }
+                        y += ROW;
+                        continue;
+                    }
                     int sx = left + WIDTH - PAD - SWITCH_WIDTH;
                     Panels.button(canvas, sx, y, SWITCH_WIDTH, 12, inside(mouseX, mouseY, sx, y, SWITCH_WIDTH, 12), false);
                     int knob = on ? sx + SWITCH_WIDTH - 10 : sx + 2;
@@ -269,7 +283,7 @@ public final class SettingsPanel implements SidePanel.Content {
         }
         int row = (int) (y - TOP) / ROW;
         if (page == Page.SETTINGS) {
-            if (row < toggles.size() && x >= WIDTH - PAD - SWITCH_WIDTH) {
+            if (row < toggles.size() && x >= WIDTH - PAD - SWITCH_WIDTH && !(toggles.get(row).radio && toggles.get(row).on.getAsBoolean())) {
                 send.accept(toggles.get(row).button);
             }
             return true;
