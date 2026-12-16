@@ -42,12 +42,7 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
     protected void initWidgets() {
         int x = panelLeft();
         int y = panelTop();
-        // the settings window: left of the panel, level with its top
-        for (var child : children()) {
-            if (child instanceof SidePanel panel) {
-                panel.place(new Dock(true, x + 4, x - panel.contentWidth() - 5), panel.toggleArea().y(), y);
-            }
-        }
+        dockSettings();
         int top = MachineMenu.STORAGE_Y;
         energy = addRenderableWidget(new Gauge(x + 8, y + top, 14, MachineMenu.rows(menu.kind) * 18, Component.translatable("gui.arcfarming.energy"), "FE"));
         fluid = menu.kind.tank > 0
@@ -57,6 +52,15 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
                 List.of(chip("range"), chip("speed"), chip("fortune")));
         addRenderableOnly(strip);
         addExtraArea(strip::area);
+    }
+
+    /** Keeps the settings window against the panel's left edge. Dragging the screen places it where Core would, further out. */
+    private void dockSettings() {
+        for (var child : children()) {
+            if (child instanceof SidePanel panel) {
+                panel.place(new Dock(true, panelLeft() + 4, panelLeft() - panel.contentWidth() - 5), panelTop() + 4, panelTop());
+            }
+        }
     }
 
     @Override
@@ -90,6 +94,7 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
 
     @Override
     protected void updateWidgets() {
+        dockSettings();
         energy.update(menu.energy(), menu.kind.capacity, 0xFF00D2FF);
         if (fluid != null) {
             Fluid held = BuiltInRegistries.FLUID.byId(menu.fluidId());

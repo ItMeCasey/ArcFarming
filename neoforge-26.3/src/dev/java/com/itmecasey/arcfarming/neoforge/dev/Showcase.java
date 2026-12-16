@@ -194,7 +194,10 @@ public final class Showcase {
         for (int x = -r; x <= r; x++) {
             for (int z = -r; z <= r; z++) {
                 if (x != 0 || z != 0) {
-                    level.setBlock(center.offset(x, -1, z), block.defaultBlockState(), 2);
+                    // farmland is shorter than dirt: whoever stands on it is lifted first, or they end up inside the block
+                    BlockPos cell = center.offset(x, -1, z);
+                    Block.pushEntitiesUp(level.getBlockState(cell), block.defaultBlockState(), level, cell);
+                    level.setBlock(cell, block.defaultBlockState(), 2);
                 }
             }
         }
