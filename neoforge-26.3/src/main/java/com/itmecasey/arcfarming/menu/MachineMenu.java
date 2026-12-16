@@ -74,8 +74,10 @@ public class MachineMenu extends AbstractContainerMenu {
         this.data = data;
         int columns = columns(kind);
         int left = storageLeft(kind);
+        // a short grid sits in the middle of the height the bars take
+        int top = STORAGE_Y + (rows(kind) - (kind.slots + columns - 1) / columns) * 9;
         for (int i = 0; i < kind.slots; i++) {
-            addSlot(slot(i, left + (i % columns) * 18, STORAGE_Y + (i / columns) * 18));
+            addSlot(slot(i, left + (i % columns) * 18, top + (i / columns) * 18));
         }
         UpgradeStripLayout strip = strip(kind);
         for (int i = 0; i < MachineBlockEntity.CHIPS; i++) {

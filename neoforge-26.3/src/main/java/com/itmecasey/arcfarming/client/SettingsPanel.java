@@ -1,5 +1,6 @@
 package com.itmecasey.arcfarming.client;
 
+import com.itmecasey.arcfarming.Kind;
 import com.itmecasey.arcfarming.Resource;
 import com.itmecasey.arcfarming.Rules;
 import com.itmecasey.arcfarming.menu.MachineMenu;
@@ -151,7 +152,16 @@ public final class SettingsPanel implements SidePanel.Content {
         Toggle grid = new Toggle("grid", menu::grid, MachineMenu.BUTTON_GRID);
         Toggle mute = new Toggle("mute", menu::mute, MachineMenu.BUTTON_MUTE);
         Toggle effects = new Toggle("effects", menu::effects, MachineMenu.BUTTON_EFFECTS);
-        this.toggles = area ? List.of(grid, effects, mute) : List.of(effects, mute);
+        List<Toggle> all = new ArrayList<>();
+        if (menu.kind == Kind.REACTOR) {
+            all.add(new Toggle("mode.fuel", menu::fuelMode, MachineMenu.BUTTON_MODE));
+        }
+        if (area) {
+            all.add(grid);
+        }
+        all.add(effects);
+        all.add(mute);
+        this.toggles = List.copyOf(all);
     }
 
     void show(Page wanted) {
