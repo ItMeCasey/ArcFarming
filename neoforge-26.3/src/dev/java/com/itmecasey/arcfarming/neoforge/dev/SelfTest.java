@@ -158,7 +158,6 @@ public final class SelfTest {
         check("planter waits for the remembered crop", level.getBlockState(AT.east()).isAir());
         planter.setItem(1, new ItemStack(Items.CARROT, 4));
         for (int i = 0; i < 40 && level.getBlockState(AT.east()).isAir(); i++) {
-            level.getLightEngine().runLightUpdates();
             Fields.plant(level, AT, planter);
         }
         check("planter plants the remembered crop", level.getBlockState(AT.east()).is(Blocks.CARROTS));
