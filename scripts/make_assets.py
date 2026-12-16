@@ -303,8 +303,9 @@ def ribbon():
                 if d >= 1:
                     continue
                 edge = d ** 6
-                # streaks of light drifting along the band
-                shine = 0.5 + 0.35 * math.sin(wave + y * 0.22) + 0.15 * math.sin(2 * wave - y * 0.31)
+                # one dash of light per lane, so all the motion is along the band
+                lane = (y - (size - 7)) // 3
+                shine = (0.5 + 0.5 * math.sin(wave + lane * 2.4)) ** 2
                 alpha = int(58 + 55 * shine + 120 * edge * (1 - max(0, d - 0.9) * 9))
                 color = (int(60 + 150 * max(edge, shine * 0.5)), 230, 255, max(0, min(230, alpha)))
                 part = "top" if y < size else "bottom"
