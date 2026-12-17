@@ -1,0 +1,70 @@
+folder: ArcFarming
+name: Arc Farming
+discord: https://discord.gg/9kCXCxvKCN
+wiki: https://itmecasey.com/wiki/arcfarming/
+summary: Automated farming and ranching on electric power.
+intro: Every machine works in an area you can move and resize, and takes the upgrade chips from Arc Driller.
+sections:
+- header: features
+  title: Features
+  text: '- **Crops and trees:** till, plant and harvest without touching the field.
+
+    - **Animals:** breed, shear, milk and collect eggs.
+
+    - **Laser fence** that keeps animals in and monsters out.
+
+    - **Harvester Drone** that fetches the drops and unloads them into a chest.
+
+    - **Power from produce** with the Bio-Reactor.'
+- header: machines
+  title: Machines
+  text: '| Machine | What it does |
+
+    |---|---|
+
+    | Hydro-Pylon | Tills and waters its area |
+
+    | Planter | Plants nine zones, each with its own seed |
+
+    | Harvester | Harvests crops and fells trees |
+
+    | Breeder | Feeds pairs of animals up to a set capacity |
+
+    | Rancher | Shears, milks and collects eggs |
+
+    | Mob Separator | Moves babies to their own pen |
+
+    | Docking Pad | Flies a drone that collects drops |
+
+    | Bio-Reactor | Makes power or Bio-Fuel from produce |'
+- header: how
+  title: How it works
+  text: '1. Power a machine from any Forge Energy source.
+
+    2. Fill its slots: seeds, water or feed.
+
+    3. Fit chips for range, speed, fortune and more.
+
+    4. Move its area and set its sides from the settings beside the screen.'
+- header: compat
+  title: Compatibility
+  text: '- Requires [Barely Core](https://www.curseforge.com/minecraft/mc-mods/barely-core), [Arc Driller](https://www.curseforge.com/minecraft/mc-mods/arc-driller)
+    and [Arc Effects](https://www.curseforge.com/minecraft/mc-mods/arc-effects)
+
+    - BEI, JEI and REI
+
+    - Show Me What This Is and Jade
+
+    - ModJS scripting'
+faq:
+- - Will the Harvester cut down my house?
+  - No. It only fells logs that have natural leaves attached.
+- - Can I turn the effects and sounds off?
+  - Yes, per machine.
+- - Can I use it in my modpack?
+  - Yes.
+series: Arc
+related:
+- ArcDriller
+- ArcTools
+- ArcTranslocators
