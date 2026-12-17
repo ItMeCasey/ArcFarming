@@ -375,7 +375,6 @@ public final class Showcase {
                     level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2);
                 }
             }
-            floor(level, at(3), 6, Blocks.DIRT);
         }
         if (level.getBlockEntity(at(2)) instanceof MachineBlockEntity planter) {
             Item[] crops = {Items.WHEAT_SEEDS, Items.CARROT, Items.POTATO, Items.BEETROOT_SEEDS, Items.WHEAT_SEEDS,

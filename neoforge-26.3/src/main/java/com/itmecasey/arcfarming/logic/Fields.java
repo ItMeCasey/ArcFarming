@@ -9,7 +9,9 @@ import com.itmecasey.barelycore.api.compat.BarelyCoreFluidStack;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -282,6 +284,9 @@ public final class Fields {
             m.setItem(MachineBlockEntity.PYLON_WATER, ItemStack.EMPTY);
             m.setItem(MachineBlockEntity.PYLON_BUCKETS, new ItemStack(Items.BUCKET, out.getCount() + 1));
         }
+        if (Math.floorMod(level.getGameTime(), 20) == 0) {
+            keep(level, pos, m);
+        }
         boolean on = m.tank().getStack(0).amount() > 0 && m.pay(m.cost());
         m.running = on;
         if (!on) {
@@ -293,8 +298,43 @@ public final class Fields {
             Logic.sound(m, level, pos, "hydro_pylon");
         }
         if (Math.floorMod(time, 20) == 0) {
-            water(level, pos, m, Rules.tillPerSecond(m.tier("speed")));
+            water(level, pos, m, Rules.tillPerSecond(m.tier("speed"), m.size()));
         }
+    }
+
+    private record Cover(ServerLevel level, BlockPos center, int radius, long until) {
+    }
+
+    /** The fields of the Hydration Stations that ticked lately, by station. */
+    private static final Map<BlockPos, Cover> COVERED = new HashMap<>();
+
+    /** Holds the station's farmland above the moisture it reverts at, with or without power and water. */
+    public static void keep(ServerLevel level, BlockPos pos, MachineBlockEntity m) {
+        int r = m.size() / 2;
+        BlockPos center = m.center();
+        COVERED.put(pos.immutable(), new Cover(level, center, r, level.getGameTime() + 40));
+        for (BlockPos at : BlockPos.betweenClosed(center.offset(-r, -2, -r), center.offset(r, 0, r))) {
+            BlockState state = level.getBlockState(at);
+            if (state.getBlock() instanceof FarmlandBlock && state.getValue(FarmlandBlock.MOISTURE) < 3) {
+                level.setBlock(at, state.setValue(FarmlandBlock.MOISTURE, 3), 2);
+            }
+        }
+    }
+
+    /** Whether a standing Hydration Station covers this block, so nothing may trample it. */
+    public static boolean protects(ServerLevel level, BlockPos at) {
+        long now = level.getGameTime();
+        COVERED.values().removeIf(c -> c.level == level && c.until < now);
+        for (var entry : COVERED.entrySet()) {
+            Cover c = entry.getValue();
+            int dy = at.getY() - c.center.getY();
+            if (c.level == level && dy >= -2 && dy <= 0 && Math.abs(at.getX() - c.center.getX()) <= c.radius
+                    && Math.abs(at.getZ() - c.center.getZ()) <= c.radius
+                    && level.getBlockEntity(entry.getKey()) instanceof MachineBlockEntity m && m.kind == Kind.PYLON) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Air, or grass and the like that a hoe would get past. */

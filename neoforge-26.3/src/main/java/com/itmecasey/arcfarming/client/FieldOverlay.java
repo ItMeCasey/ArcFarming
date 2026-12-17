@@ -56,12 +56,20 @@ public final class FieldOverlay {
             BlockPos pos = entry.getKey();
             MachineBlockEntity machine = entry.getValue();
             boolean gone = machine.isRemoved();
-            boolean working = machine.kind == Kind.PLANTER || machine.kind == Kind.PYLON ? machine.active : machine.running;
+            boolean working = switch (machine.kind) {
+                case PLANTER, PYLON -> machine.active;
+                case DOCK, SEPARATOR -> true;
+                default -> machine.running;
+            };
             boolean show = !gone && machine.showGrid && (wand || working);
             BlockPos center = machine.center();
             int size = machine.shownSize();
             Identifier field = ModContent.id("field/" + pos.asLong());
             update(level, field, show ? size + "@" + center.asLong() : null, () -> grid(center, size));
+            if (machine.kind == Kind.SEPARATOR) {
+                BlockPos drop = gone || !machine.showGrid ? null : machine.dropPoint;
+                update(level, ModContent.id("landing/" + pos.asLong()), drop == null ? null : drop.toShortString(), () -> landing(drop));
+            }
             if (machine.kind == Kind.PLANTER) {
                 List<Identifier> crops = gone ? List.of() : crops(machine);
                 update(level, ModContent.id("crops/" + pos.asLong()), crops.isEmpty() ? null : crops.toString(),
@@ -91,6 +99,13 @@ public final class FieldOverlay {
         List<BlockOverlays.Element> elements = List.of(
                 new BlockOverlays.Texture(ModContent.id("textures/misc/grid_" + size + ".png"), size, size, 0xFFFFFFFF));
         return new BlockOverlays.Definition(center, Direction.UP, new Vec3(0, -0.99, 0), 64, state -> true, (level, at) -> elements);
+    }
+
+    /** Where a Separator's babies come down. */
+    private static BlockOverlays.Definition landing(BlockPos drop) {
+        List<BlockOverlays.Element> elements = List.of(
+                new BlockOverlays.Texture(ModContent.id("textures/misc/grid_landing.png"), 5, 5, 0xFFFFFFFF));
+        return new BlockOverlays.Definition(drop, Direction.UP, new Vec3(0, 0.01, 0), 64, state -> true, (level, at) -> elements);
     }
 
     /** What each slot grows, as the item to draw: the produce where the seed is not the crop. */

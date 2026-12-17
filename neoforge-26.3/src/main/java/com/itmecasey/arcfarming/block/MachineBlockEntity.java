@@ -66,7 +66,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
     private final BarelyCoreBattery battery;
     private final BarelyCoreTank tank;
 
-    public boolean showGrid = true;
+    public boolean showGrid;
     public boolean fuelMode;
     public int penCap;
     public boolean running;
@@ -492,7 +492,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
         if (tank != null) {
             tank.load(input, "tank");
         }
-        showGrid = input.getBooleanOr("grid", true);
+        showGrid = input.getBooleanOr("grid", false);
         String carrying = input.getStringOr("carrying", "");
         if (!carrying.isEmpty()) {
             target = UUID.fromString(carrying);

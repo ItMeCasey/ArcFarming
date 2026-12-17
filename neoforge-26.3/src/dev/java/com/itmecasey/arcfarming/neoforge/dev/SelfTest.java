@@ -183,6 +183,10 @@ public final class SelfTest {
         check("pylon hydrates farmland", level.getBlockState(dry).getValue(FarmlandBlock.MOISTURE) == 7);
         check("pylon tills dirt", level.getBlockState(AT.offset(-2, -1, 0)).is(Blocks.FARMLAND));
         check("pylon tills more than one block a pass, grass on top or not", level.getBlockState(AT.offset(0, -1, 2)).is(Blocks.FARMLAND));
+        level.setBlock(dry, Blocks.FARMLAND.defaultBlockState(), 2);
+        Fields.keep(level, AT, pylon);
+        check("pylon farmland cannot dry out", level.getBlockState(dry).getValue(FarmlandBlock.MOISTURE) >= 3);
+        check("pylon farmland cannot be trampled", Fields.protects(level, dry) && !Fields.protects(level, dry.offset(60, 0, 0)));
 
         clear(level);
         MachineBlockEntity reactor = place(level, AT, Kind.REACTOR);

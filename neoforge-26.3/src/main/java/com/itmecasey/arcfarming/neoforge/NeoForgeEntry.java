@@ -12,6 +12,13 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 public final class NeoForgeEntry {
     public NeoForgeEntry() {
         NeoForgeMod.enableMilkFluid(); // core-bypass: the Rancher's tank holds milk, which only the loader can switch on
+        // core-bypass: Core has no farmland trample event
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent event) -> { // core-bypass: Core has no farmland trample event
+            if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level
+                    && com.itmecasey.arcfarming.logic.Fields.protects(level, event.getPos())) {
+                event.setCanceled(true);
+            }
+        });
         ArcFarming.init(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get());
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             FarmClient.init();

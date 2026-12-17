@@ -7,7 +7,8 @@ public final class Rules {
     private static final int[] PEN = {5, 7, 9, 9, 11, 11};
     private static final int[] PYLON = {9, 11, 13, 15, 17, 17};
     private static final int[] INTERVAL = {20, 14, 10, 7, 5, 2};
-    private static final int[] TILL = {16, 32, 48, 80, 144, 289};
+    /** Seconds the Hydration Station takes to till its whole area, by speed tier. */
+    private static final int[] TILL_SECONDS = {15, 12, 10, 8, 6, 4};
     private static final int[] SPEED_COST = {0, 30, 50, 75, 110, 150};
     private static final int[] RANGE_COST = {0, 20, 35, 50, 75, 100};
 
@@ -33,8 +34,9 @@ public final class Rules {
     }
 
     /** Blocks the Hydration Station tills each second. */
-    public static int tillPerSecond(int speedTier) {
-        return TILL[tier(speedTier)];
+    public static int tillPerSecond(int speedTier, int size) {
+        int seconds = TILL_SECONDS[tier(speedTier)];
+        return (size * size + seconds - 1) / seconds;
     }
 
     public static int interval(int speedTier) {

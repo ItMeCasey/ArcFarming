@@ -278,19 +278,16 @@ def models():
     ribbon()
     (ASSETS / "textures/misc").mkdir(parents=True, exist_ok=True)
     Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(ASSETS / "textures/misc/white.png")
-    for size in range(3, 18, 2):
-        px = 30
-        grid = Image.new("RGBA", (size * px, size * px), (0, 210, 255, 18))
-        for i in range(size * px):
-            for cell in range(size + 1):
-                for line in (min(cell * px, size * px - 1),):
-                    grid.putpixel((line, i), (0, 210, 255, 128))
-                    grid.putpixel((i, line), (0, 210, 255, 128))
-        middle = size // 2 * px
-        for x in range(middle, middle + px):
-            for y in range(middle, middle + px):
-                grid.putpixel((x, y), (0, 0, 0, 0))
-        grid.save(ASSETS / f"textures/misc/grid_{size}.png")
+    # one thin outline around the covered area, nothing inside
+    outlines = {str(size): (size, (0, 210, 255)) for size in range(3, 18, 2)} | {"landing": (5, (70, 235, 100))}
+    for name, (size, color) in outlines.items():
+        edge = size * 30
+        grid = Image.new("RGBA", (edge, edge), (*color, 0))
+        for i in range(edge):
+            for line in (0, edge - 1):
+                grid.putpixel((line, i), (*color, 170))
+                grid.putpixel((i, line), (*color, 170))
+        grid.save(ASSETS / f"textures/misc/grid_{name}.png")
 
 
 def ribbon():
@@ -434,7 +431,7 @@ PAGES = [
     "Arc Harvester\n\nBreaks mature crops and fells whole trees. Leaves placed by a player are left alone.\n\nA Replant Chip puts the seed straight back.",
     "Arc Hydro-Pylon\n\nKeeps farmland wet and slowly tills dirt. Give it water buckets or pipe water in.",
     "Arc Rancher\n\nShears sheep, milks cows into its tank, collects eggs and scutes and brushes armadillos.",
-    "Arc Breeder\n\nFeeds pairs of animals from its slots until the Pen Cap in its settings is reached.",
+    "Arc Breeder\n\nFeeds pairs of animals from its slots until the Pen Capacity in its settings is reached.",
     "Arc Mob Separator\n\nGlides baby animals out of its field. Sneak-click it with the Livestock Wand, then sneak-click the block they should go to.",
     "Arc Bio-Reactor\n\nBurns compostable items into FE, or refines them into Bio-Fuel. Pick which in its settings. Empty canisters fill in fuel mode and burn in FE mode.",
     "Drone Dock\n\nFlies a drone that collects drops in its field and unloads into an inventory next to the dock.",
@@ -468,7 +465,7 @@ def lang():
         "message.arcfarming.fence_on": "Fence on", "message.arcfarming.fence_off": "Fence off",
         "itemGroup.arcfarming": "Arc Farming", "gui.arcfarming.energy": "Energy", "gui.arcfarming.fluid": "Tank",
         "gui.arcfarming.grid": "Grid", "gui.arcfarming.mode": "Mode", "gui.arcfarming.mode.fe": "FE", "gui.arcfarming.mode.fuel": "Bio-Fuel",
-        "gui.arcfarming.cap": "Pen Cap: %s", "gui.arcfarming.pen_cap": "Pen Cap",
+        "gui.arcfarming.cap": "Pen Capacity: %s", "gui.arcfarming.pen_cap": "Pen Capacity",
         "message.arcfarming.linked": "Linked", "message.arcfarming.drop_point": "Drop point: %s %s %s",
         "message.arcfarming.animals": "  Animals: %s", "message.arcfarming.crops": "  Mature: %s / %s",
         "fluid.arcfarming.bio_fuel": "Bio-Fuel", "fluid_type.arcfarming.bio_fuel": "Bio-Fuel", "block.arcfarming.bio_fuel": "Bio-Fuel",

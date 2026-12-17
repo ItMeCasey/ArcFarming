@@ -66,7 +66,7 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
 
     private static void span(State state, PoseStack poseStack, SubmitNodeCollector collector, int length, boolean east) {
         float time = state.time;
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(WHITE), (pose, out) -> {
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentCull(WHITE), (pose, out) -> {
             for (int rail = 0; rail < HEIGHTS.length; rail++) {
                 float glow = 0.70F + 0.10F * (float) Math.sin(time * 2.2F + rail * 1.9F) + 0.06F * (float) Math.sin(time * 17.0F + rail * 4.0F);
                 // two crossed strips, so the line has width from the side and from above
@@ -108,6 +108,11 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
         vertex(pose, out, east, to, height, plane, i, glowTo);
         vertex(pose, out, east, to, height, plane, i + 1, glowTo);
         vertex(pose, out, east, from, height, plane, i + 1, glowFrom);
+        // and the other way round: the shader darkens back faces, so each side gets a front face of its own
+        vertex(pose, out, east, from, height, plane, i + 1, glowFrom);
+        vertex(pose, out, east, to, height, plane, i + 1, glowTo);
+        vertex(pose, out, east, to, height, plane, i, glowTo);
+        vertex(pose, out, east, from, height, plane, i, glowFrom);
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, boolean east, float along, float height, int plane,

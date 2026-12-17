@@ -96,7 +96,7 @@ public final class Logic {
         // Arc Effects are rebuilt on the CPU every frame while they play, so a machine gets one short bolt at a time and
         // ordinary particles for the rest. Full presets on every operation cost most of the frame rate.
         long now = level.getGameTime();
-        if (now >= m.nextArc) {
+        if (m.kind != Kind.DOCK && now >= m.nextArc) {
             m.nextArc = now + 24;
             Vec3 top = Vec3.atBottomCenterOf(m.getBlockPos()).add(0, 1.0, 0);
             Vec3 end = at;
