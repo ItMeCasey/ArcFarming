@@ -35,13 +35,13 @@ From Casey's playtest. All done 2026-12-16, waiting for Casey to check them in g
 ## Dropped
 - Planter Water augment and hoe slot (the Hydro-Pylon already covers this).
 
-## Next list (not started)
+## Next list (done)
 
-- [ ] Hydration Station: till a bit slower (it is near instant now), balanced against grid size and speed chip. Tilled ground must never revert to dirt.
-- [ ] Drone Dock: the grid only appears while the drone is flying.
-- [ ] Grid is off by default on every machine.
-- [ ] Grid draws as one outline around the whole covered area, no per-block cells.
-- [ ] Drone Dock: no arc effect on the base.
-- [ ] Fence: the north face is dimmer than the other views.
-- [ ] Breeder: rename "Pen Cap" to "Pen Capacity".
-- [ ] Mob Separator: with the grid on, show the landing zone (drop point) as a green grid.
+- [x] Hydration Station: till a bit slower (it is near instant now), balanced against grid size and speed chip. Tilled ground must never revert to dirt.
+- [x] Drone Dock: the grid only appears while the drone is flying.
+- [x] Grid is off by default on every machine.
+- [x] Grid draws as one outline around the whole covered area, no per-block cells.
+- [x] Drone Dock: no arc effect on the base.
+- [x] Fence: the north face is dimmer than the other views.
+- [x] Breeder: rename "Pen Cap" to "Pen Capacity".
+- [x] Mob Separator: with the grid on, show the landing zone (drop point) as a green grid.
