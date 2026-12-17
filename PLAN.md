@@ -68,6 +68,6 @@ Everything in the spec and in Content above, on NeoForge 26.3, including BEI/JEI
 
 ## Compatibility (required for the first release)
 
-- [ ] BEI, JEI, REI, EMI (whatever this Minecraft version and loader has), or "adds no items, blocks, fluids or recipes"
-- [ ] SMWTI or Jade, or "adds no blocks or entities"
-- [ ] ModJS global, then the KubeJS bridge and datapack JSON
+- [x] BEI, JEI and REI, checked in game (EMI has no NeoForge 26.3 build)
+- [x] SMWTI and Jade, checked in game
+- [x] ModJS global checked in game, KubeJS bridge written (no NeoForge 26.3 build to run it on), datapack JSON
