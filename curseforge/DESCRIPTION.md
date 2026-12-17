@@ -1,5 +1,7 @@
 ![Arc Farming](https://raw.githubusercontent.com/ItMeCasey/ArcFarming/main/branding/banners/banner.png)
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/9kCXCxvKCN) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/arcfarming/)
+
 **Automated farming and ranching on electric power: till, plant, harvest, breed, shear and turn the produce back into energy.**
 
 Every machine runs on Forge Energy, works in an area you can move and resize with chips, and takes the upgrade chips from Arc Driller.
