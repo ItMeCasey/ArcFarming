@@ -49,7 +49,7 @@ public final class FenceRenderer implements BlockEntityRenderer<FencePostBlockEn
         state.time = (post.getLevel().getGameTime() % 240000L + partialTicks) / 20.0F;
     }
 
-    @Override
+    /** NeoForge asks the renderer for this; Forge asks the block entity, which has the same box. */
     public AABB getRenderBoundingBox(FencePostBlockEntity post) {
         return new AABB(post.getBlockPos()).expandTowards(post.eastSpan(), 0, post.southSpan()).inflate(0.2);
     }

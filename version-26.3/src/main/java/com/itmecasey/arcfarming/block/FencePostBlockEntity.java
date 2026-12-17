@@ -233,4 +233,9 @@ public class FencePostBlockEntity extends BlockEntity {
             }
         }
     }
+
+    /** The box the lasers are drawn in. Forge reads it from here; the other loaders ignore it. */
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(getBlockPos()).expandTowards(eastSpan(), 0, southSpan()).inflate(0.2);
+    }
 }

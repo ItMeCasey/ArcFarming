@@ -16,7 +16,7 @@ public final class FarmConfig {
     }
 
     public static void register() {
-        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.SYNCED, "common");
+        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.SYNCED, "arcfarming-common.toml");
         powerPercent = b.comment("Every machine's FE cost, as a percent of the default.").define("powerPercent", 100, 0, 1000);
         maxPenCap = b.comment("Highest Pen Capacity a Breeder can be set to.").define("maxPenCap", 128, 1, 1024);
         defaultPenCap = b.comment("Pen Capacity of a newly placed Breeder.").define("defaultPenCap", 20, 1, 1024);

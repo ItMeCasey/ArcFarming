@@ -151,7 +151,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
     }
 
     public static Fluid milk() {
-        return BuiltInRegistries.FLUID.getValue(Identifier.withDefaultNamespace("milk"));
+        return com.itmecasey.arcfarming.LoaderHooks.milk.get();
     }
 
     public BarelyCoreBattery battery() {
@@ -168,7 +168,7 @@ public class MachineBlockEntity extends BaseContainerBlockEntity implements Worl
         int index = Math.floorMod(state, resource.states(kind).length);
         sides[resource.ordinal()] = sides[resource.ordinal()] & ~(3 << shift) | index << shift;
         if (level != null) {
-            level.invalidateCapabilities(worldPosition);
+            com.itmecasey.arcfarming.LoaderHooks.sidesChanged.accept(level, worldPosition);
         }
         setChanged();
     }

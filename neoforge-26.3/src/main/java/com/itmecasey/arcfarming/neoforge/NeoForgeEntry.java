@@ -19,6 +19,7 @@ public final class NeoForgeEntry {
                 event.setCanceled(true);
             }
         });
+        com.itmecasey.arcfarming.LoaderHooks.sidesChanged = (level, pos) -> level.invalidateCapabilities(pos); // core-bypass: Core has no capability invalidation
         ArcFarming.init(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get());
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             FarmClient.init();
