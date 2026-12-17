@@ -24,4 +24,4 @@ Spend: ElevenLabs sound effects, 216 credits
 - [x] ModJS global and KubeJS support (w:3)
 - [x] 1.21.1 ports for NeoForge, Forge and Fabric: build and headless self test (w:3)
 - [x] 1.20.1 ports for Forge and Fabric: build and headless self test (w:3)
-- [ ] First beta on CurseForge (w:1)
+- [x] First beta on CurseForge (w:1)
