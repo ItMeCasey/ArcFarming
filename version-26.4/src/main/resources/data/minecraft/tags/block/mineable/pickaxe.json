@@ -1,0 +1,13 @@
+{
+  "values": [
+    "arcfarming:planter",
+    "arcfarming:harvester",
+    "arcfarming:rancher",
+    "arcfarming:breeder",
+    "arcfarming:mob_separator",
+    "arcfarming:hydro_pylon",
+    "arcfarming:bio_reactor",
+    "arcfarming:drone_dock",
+    "arcfarming:fence_emitter"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ILI",
+    "CAC",
+    "IPI"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:lead",
+    "P": "minecraft:piston"
+  },
+  "result": {
+    "id": "arcfarming:mob_separator",
+    "count": 1
+  }
+}
