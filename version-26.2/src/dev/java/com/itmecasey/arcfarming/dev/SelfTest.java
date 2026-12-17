@@ -41,6 +41,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 public final class SelfTest {
     private static int failures;
     private static int ticks;
+    private static int started;
     private static final BlockPos AT = new BlockPos(8, 200, 8);
 
     private SelfTest() {
@@ -51,10 +52,12 @@ public final class SelfTest {
         BarelyCoreEvents.serverTick(server -> {
             int now = ++ticks;
             try {
-                if (now == 5) {
+                // entities need their chunk to be ticking, which takes a server a few ticks
+                if (started == 0 && (now >= 100 || now >= 5 && server.overworld().isPositionEntityTicking(AT))) {
+                    started = now;
                     failures = 0;
                     run(server.overworld());
-                } else if (now == 9) {
+                } else if (started > 0 && now == started + 4) {
                     later(server);
                 }
             } catch (Throwable t) {

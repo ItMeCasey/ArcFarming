@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:wheat_seeds",
+    "minecraft:copper_ingot"
+  ],
+  "result": {
+    "id": "arcfarming:guide_book",
+    "count": 1
+  }
+}

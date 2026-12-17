@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CRC",
+    "RWR",
+    "CRC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "R": "minecraft:redstone",
+    "W": "minecraft:wheat"
+  },
+  "result": {
+    "id": "arcfarming:replant_upgrade",
+    "count": 1
+  }
+}
