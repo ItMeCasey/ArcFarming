@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "MWM",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:bone_meal"
+    },
+    "W": {
+      "item": "minecraft:wheat"
+    }
+  },
+  "result": {
+    "item": "arcfarming:fertilizer_pellet",
+    "count": 4
+  }
+}

@@ -1,0 +1,112 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'fabric-loom' version '1.9.2'
+}
+
+base.archivesName = "${mod_id}-fabric-mc${minecraft_version}"
+version = mod_version
+group = mod_group
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets {
+    // compile-only stubs, never in the jar
+    reiStub
+    main {
+        java.srcDir '../common/src/main/java'
+        java.srcDir '../version-1.20.1/src/main/java'
+        resources.srcDir '../common/src/main/resources'
+        resources.srcDir '../version-1.20.1/src/main/resources'
+        // BEI and SMWTI have no Fabric builds
+        java.exclude '**/compat/bei/**', '**/compat/smwti/**'
+        // The headless self test only exists with -PdevTools; release jars never contain it.
+        if (project.hasProperty('devTools')) {
+            java.srcDir '../version-1.20.1/src/dev/java'
+        }
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+    }
+}
+
+loom {
+    runs {
+        client {
+            runDir 'run'
+        }
+        server {
+            runDir 'run'
+            programArg '--nogui'
+        }
+        // Headless self test on the game test server, which needs no server setup
+        selfTest {
+            server()
+            runDir 'run'
+            vmArg '-Dfabric-api.gametest'
+            // 1.20.1's game test server will not start without a test; the self test adds one that only keeps it running
+            vmArg '-Darcfarming.gametest=true'
+        }
+    }
+}
+
+def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+    if (imcUser && imcPass) {
+        maven {
+            name = 'ItMeCasey Maven'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'com.itmecasey' }
+        }
+    }
+    maven { name = 'BlameJared (JEI API)'; url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
+    maven { name = 'Cursemaven (fallback)'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { name = 'Shedaniel'; url = 'https://maven.shedaniel.me'; content { includeGroup 'me.shedaniel.cloth' } }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    modImplementation "teamreborn:energy:3.0.0"
+    modImplementation "com.itmecasey:barelycore:${minecraft_version}-fabric-${barelycore_version}"
+    modImplementation "com.itmecasey:arcdriller:${minecraft_version}-fabric-${arcdriller_version}"
+    modImplementation "com.itmecasey:arceffects:${minecraft_version}-fabric-${arceffects_version}"
+    compileOnly 'mezz.jei:jei-1.20.1-common-api:15.75.0.244'
+    modCompileOnly ('curse.maven:jade-324717:8478743') { transitive = false }
+    modCompileOnly ('curse.maven:roughly-enough-items-310111:5846921') { transitive = false }
+    modCompileOnly ('curse.maven:architectury-api-419699:5137936') { transitive = false }
+    compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
+    compileOnly sourceSets.reiStub.output
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+processResources {
+    var values = [version: mod_version, minecraft: minecraft_version, mod_name: mod_name, mod_license: mod_license,
+                  mod_authors: mod_authors, mod_description: mod_description, barelycore: barelycore_version,
+                  arcdriller: arcdriller_version, arceffects: arceffects_version]
+    inputs.properties values
+    filesMatching('fabric.mod.json') {
+        expand values
+    }
+}
+
+// Loom's run tasks use the JDK Gradle itself runs on; this Minecraft needs Java 17.
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+}

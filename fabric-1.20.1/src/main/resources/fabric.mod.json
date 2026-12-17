@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "arcfarming",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "icon": "arcfarming_logo.png",
+  "contact": {"homepage": "https://itmecasey.com/wiki/arcfarming/", "sources": "https://github.com/ItMeCasey/ArcFarming"},
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.itmecasey.arcfarming.fabric.FabricEntry"],
+    "client": ["com.itmecasey.arcfarming.fabric.FabricClientEntry"],
+    "jei_mod_plugin": ["com.itmecasey.arcfarming.compat.jei.FarmJeiPlugin"],
+    "rei_client": ["com.itmecasey.arcfarming.compat.rei.FarmReiPlugin"],
+    "jade": ["com.itmecasey.arcfarming.compat.jade.FarmJadePlugin"]
+  },
+  "mixins": ["arcfarming.mixins.json"],
+  "depends": {
+    "minecraft": "~${minecraft}",
+    "java": ">=17",
+    "fabric-api": "*",
+    "barelycore": ">=${barelycore}",
+    "arcdriller": ">=${arcdriller}",
+    "arceffects": ">=${arceffects}"
+  }
+}

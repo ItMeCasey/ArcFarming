@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "axis=x,top=false": {
+      "model": "arcfarming:block/arc_barrier"
+    },
+    "axis=x,top=true": {
+      "model": "arcfarming:block/arc_barrier_top"
+    },
+    "axis=z,top=false": {
+      "model": "arcfarming:block/arc_barrier",
+      "y": 90
+    },
+    "axis=z,top=true": {
+      "model": "arcfarming:block/arc_barrier_top",
+      "y": 90
+    }
+  }
+}
