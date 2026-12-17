@@ -43,7 +43,7 @@ Docs and the numbers: [itmecasey.com/wiki/arcfarming](https://itmecasey.com/wiki
 
 Requires [Barely Core](https://www.curseforge.com/minecraft/mc-mods/barely-core), [Arc Driller](https://www.curseforge.com/minecraft/mc-mods/arc-driller) and [Arc Effects](https://www.curseforge.com/minecraft/mc-mods/arc-effects).
 
-Optional: **BEI**, **JEI** and **REI** show the machines' processes, **Jade** and **SMWTI** show them in the world, and scripts get an `ArcFarming` global through **ModJS**. Recipes and loot tables are datapack JSON.
+Optional: **BEI**, **JEI** and **REI** show the machines' processes, **Jade** and **SMWTI** show them in the world, and scripts get an `ArcFarming` global through **ModJS**. Each works where that mod has a build for your game. Recipes and loot tables are datapack JSON.
 
 ![FAQ](https://raw.githubusercontent.com/ItMeCasey/ArcFarming/main/branding/banners/h_faq.png)
 
