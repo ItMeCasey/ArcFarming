@@ -1,0 +1,66 @@
+{
+  "curseforgeProject": null,
+  "mediaPage": null,
+  "images": [
+    {
+      "file": "planter.png",
+      "title": "Arc Planter",
+      "description": "Plants seeds across its field. Each of its nine slots sows its own ninth of the area.",
+      "uploaded": null
+    },
+    {
+      "file": "harvester.png",
+      "title": "Arc Harvester",
+      "description": "Harvests grown crops and fells whole trees in its area. Fertilizer Pellets in its storage speed up what is still growing.",
+      "uploaded": null
+    },
+    {
+      "file": "hydro_pylon.png",
+      "title": "Arc Hydro-Pylon",
+      "description": "Tills the ground around it and keeps the farmland from drying out or being trampled.",
+      "uploaded": null
+    },
+    {
+      "file": "rancher.png",
+      "title": "Arc Rancher",
+      "description": "Shears sheep, milks cows into its tank and collects eggs and scutes.",
+      "uploaded": null
+    },
+    {
+      "file": "breeder.png",
+      "title": "Arc Breeder",
+      "description": "Feeds pairs of animals from its slots until the pen reaches the capacity set in its settings.",
+      "uploaded": null
+    },
+    {
+      "file": "mob_separator.png",
+      "title": "Arc Mob Separator",
+      "description": "Carries baby animals out of its area to a landing zone set with the Livestock Wand.",
+      "uploaded": null
+    },
+    {
+      "file": "bio_reactor.png",
+      "title": "Arc Bio-Reactor",
+      "description": "Turns crops and other produce into Forge Energy, or refines them into Bio-Fuel.",
+      "uploaded": null
+    },
+    {
+      "file": "drone_dock.png",
+      "title": "Arc Docking Pad",
+      "description": "Flies a Harvester Drone that fetches the drops in its area and unloads them into an inventory beside the pad.",
+      "uploaded": null
+    },
+    {
+      "file": "fence_emitter.png",
+      "title": "Fence Emitter",
+      "description": "Powered posts in a line link up with two laser lines that keep animals in and monsters out. Each side of a post can be switched off.",
+      "uploaded": null
+    },
+    {
+      "file": "items.png",
+      "title": "Arc Farming items",
+      "description": "",
+      "uploaded": null
+    }
+  ]
+}

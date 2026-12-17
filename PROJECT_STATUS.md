@@ -10,10 +10,10 @@ Spend: ElevenLabs sound effects, 216 credits
 ## First iteration
 - [x] Feature code (w:5)
 - [x] Unit tests and headless self test pass locally (w:2)
-- [ ] Casey has played it and approved it (w:1)
+- [x] Casey has played it and approved it (w:1)
 
 ## Branding and listing
-- [ ] Icon picked, banners, description and listing (w:2)
+- [x] Icon picked, banners, description and listing (w:2)
 - [ ] CurseForge project created and id recorded (w:1)
 - [ ] Wiki built (w:2)
 - [ ] Wiki live (w:1)
