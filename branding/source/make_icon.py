@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "neoforge-26.3/src/main/resources/assets/arcfarming"
+ASSETS = ROOT / "version-26.3/src/main/resources/assets/arcfarming"
 OUT = ROOT / "branding/icon"
 
 # Corners of each face as (top left, top right, bottom left), picking the low (0) or high (1) end of x, y, z.
@@ -156,7 +156,7 @@ def main():
     icon.resize((512, 512), Image.LANCZOS).save(data, "PNG", optimize=True)
     (OUT / "icon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><image width="512" height="512" href="data:image/png;base64,'
                                   + base64.b64encode(data.getvalue()).decode() + '"/></svg>\n', encoding="utf-8")
-    (ROOT / "neoforge-26.3/src/main/resources/arcfarming_logo.png").write_bytes(data.getvalue())
+    (ROOT / "version-26.3/src/main/resources/arcfarming_logo.png").write_bytes(data.getvalue())
     print("wrote", OUT)
 
 

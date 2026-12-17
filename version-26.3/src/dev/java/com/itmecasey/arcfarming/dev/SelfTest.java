@@ -1,4 +1,4 @@
-package com.itmecasey.arcfarming.neoforge.dev;
+package com.itmecasey.arcfarming.dev;
 
 import com.itmecasey.arcdriller.Augments;
 import com.itmecasey.arcfarming.Kind;

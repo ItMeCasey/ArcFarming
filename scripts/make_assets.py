@@ -14,7 +14,7 @@ import model_kit as kit
 from model_kit import box, octagon, ring
 
 ROOT = Path(__file__).resolve().parent.parent
-RES = ROOT / "neoforge-26.3/src/main/resources"
+RES = ROOT / "version-26.3/src/main/resources"
 MOD = "arcfarming"
 ASSETS = RES / "assets" / MOD
 DATA = RES / "data" / MOD
