@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: No GitHub account? Report on Discord
+    url: https://discord.gg/9kCXCxvKCN
+    about: Post it in the mod's Discord channels instead.
   - name: Wiki
     url: https://itmecasey.com/wiki/arcfarming/
     about: How the mod works
