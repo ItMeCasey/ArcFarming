@@ -2,7 +2,7 @@
 
 | Field | CurseForge |
 |---|---|
-| Project ID | set when the project is created |
+| Project ID | 1880759 |
 | Name | Arc Farming |
 | Slug / URL | `arc-farming` |
 | Mod id | `arcfarming` |
