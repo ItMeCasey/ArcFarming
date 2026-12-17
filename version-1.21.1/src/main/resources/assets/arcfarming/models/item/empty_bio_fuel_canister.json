@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arcfarming:item/empty_bio_fuel_canister"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "arcfarming:block/fence_emitter"
+    }
+  }
+}

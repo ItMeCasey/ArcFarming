@@ -1,0 +1,82 @@
+{
+  "planter": {
+    "sounds": [
+      {
+        "name": "arcfarming:planter",
+        "volume": 0.6
+      }
+    ]
+  },
+  "harvester": {
+    "sounds": [
+      {
+        "name": "arcfarming:harvester",
+        "volume": 0.6
+      }
+    ]
+  },
+  "rancher": {
+    "sounds": [
+      {
+        "name": "arcfarming:rancher",
+        "volume": 0.6
+      }
+    ]
+  },
+  "breeder": {
+    "sounds": [
+      {
+        "name": "arcfarming:breeder",
+        "volume": 0.6
+      }
+    ]
+  },
+  "mob_separator": {
+    "sounds": [
+      {
+        "name": "arcfarming:mob_separator",
+        "volume": 0.6
+      }
+    ]
+  },
+  "hydro_pylon": {
+    "sounds": [
+      {
+        "name": "arcfarming:hydro_pylon",
+        "volume": 0.6
+      }
+    ]
+  },
+  "bio_reactor": {
+    "sounds": [
+      {
+        "name": "arcfarming:bio_reactor",
+        "volume": 0.6
+      }
+    ]
+  },
+  "drone_dock": {
+    "sounds": [
+      {
+        "name": "arcfarming:drone_dock",
+        "volume": 0.6
+      }
+    ]
+  },
+  "fence": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "wand": {
+    "sounds": [
+      {
+        "name": "arcfarming:wand",
+        "volume": 0.6
+      }
+    ]
+  }
+}
