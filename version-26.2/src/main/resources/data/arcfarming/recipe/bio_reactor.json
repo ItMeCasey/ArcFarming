@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IKI",
+    "GDG",
+    "CRC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "D": "minecraft:diamond",
+    "G": "minecraft:glass",
+    "I": "minecraft:iron_ingot",
+    "K": "minecraft:composter",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "arcfarming:bio_reactor",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IOI",
+    "CDC",
+    "IRI"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "D": "minecraft:diamond",
+    "I": "minecraft:iron_ingot",
+    "O": "minecraft:hopper",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "arcfarming:drone_dock",
+    "count": 1
+  }
+}

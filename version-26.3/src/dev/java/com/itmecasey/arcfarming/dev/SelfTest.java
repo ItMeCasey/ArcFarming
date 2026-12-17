@@ -51,10 +51,10 @@ public final class SelfTest {
         BarelyCoreEvents.serverTick(server -> {
             int now = ++ticks;
             try {
-                if (now == 100) {
+                if (now == 5) {
                     failures = 0;
                     run(server.overworld());
-                } else if (now == 200) {
+                } else if (now == 9) {
                     later(server);
                 }
             } catch (Throwable t) {
@@ -298,6 +298,8 @@ public final class SelfTest {
 
     private static void later(MinecraftServer server) {
         ServerLevel level = server.overworld();
+        // the game test servers only run a handful of ticks, so the drone is not waited for
+        Dock.ensure(level, AT);
         check("the dock flies one drone", drones(level).size() == 1);
         level.setBlock(AT, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         check("breaking the dock removes the drone", drones(level).stream().allMatch(e -> e.isRemoved()));

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    "CDC",
+    "IBI"
+  ],
+  "key": {
+    "B": "minecraft:bucket",
+    "C": "minecraft:copper_ingot",
+    "D": "minecraft:diamond",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:shears"
+  },
+  "result": {
+    "id": "arcfarming:rancher",
+    "count": 1
+  }
+}

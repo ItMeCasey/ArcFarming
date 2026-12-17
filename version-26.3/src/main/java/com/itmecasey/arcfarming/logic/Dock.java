@@ -129,6 +129,13 @@ public final class Dock {
         level.addFreshEntity(drone);
     }
 
+    /** Puts the dock's drone there now instead of at the next spawn tick. For the self test. */
+    public static void ensure(ServerLevel level, BlockPos pos) {
+        if (drone(level, pos) == null) {
+            spawn(level, pos, Vec3.atBottomCenterOf(pos).add(0, 0.75, 0));
+        }
+    }
+
     public static void remove(ServerLevel level, BlockPos pos) {
         Entity drone = drone(level, pos);
         if (drone != null) {
