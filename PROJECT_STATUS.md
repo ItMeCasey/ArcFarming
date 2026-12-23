@@ -25,4 +25,4 @@ Spend: ElevenLabs sound effects, 216 credits
 - [x] 1.21.1 ports for NeoForge, Forge and Fabric: build and headless self test (w:3)
 - [x] 1.20.1 ports for Forge and Fabric: build and headless self test (w:3)
 - [x] First beta on CurseForge (w:1)
-- [~] Release the NeoForge logo warning and bio fuel model fixes (fixed locally, waiting for Casey) (w:1)
+- [x] 2026.12.2 released: missing fluid models and NeoForge logo warning (w:1)
