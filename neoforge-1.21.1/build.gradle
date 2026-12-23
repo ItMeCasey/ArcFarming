@@ -93,6 +93,32 @@ tasks.withType(Test).configureEach {
     useJUnitPlatform()
 }
 
+// The block models are shared with Forge 1.21.1 and carry both forge_data and neoforge_data.
+// NeoForge refuses a model that still has forge_data, so its copy drops it.
+tasks.named('processResources') {
+    doLast {
+        def strip
+        strip = { node ->
+            boolean changed = false
+            if (node instanceof Map) {
+                changed = node.remove('forge_data') != null
+                node.values().each { changed = strip(it) || changed }
+            } else if (node instanceof List) {
+                node.each { changed = strip(it) || changed }
+            }
+            changed
+        }
+        fileTree(new File(destinationDir, 'assets'))
+                .matching { include '*/models/**/*.json' }
+                .each { file ->
+                    def json = new groovy.json.JsonSlurper().parse(file, 'UTF-8')
+                    if (strip(json)) {
+                        file.setText(groovy.json.JsonOutput.toJson(json), 'UTF-8')
+                    }
+                }
+    }
+}
+
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [
         minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
