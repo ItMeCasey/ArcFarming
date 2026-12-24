@@ -33,7 +33,7 @@ public class FarmJeiPlugin implements IModPlugin {
 
     /** Opens the Bio-Reactor category, for the dev client's screenshots. */
     public static void show() {
-        runtime.getRecipesGui().showTypes(List.of(TYPE));
+        runtime.getGuiRuntime().getRecipesGui().showTypes(List.of(TYPE));
     }
 
     @Override
