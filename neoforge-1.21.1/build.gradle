@@ -66,6 +66,7 @@ repositories {
 // Optional integrations: compiled against, loaded by the other mod when it is installed.
 repositories {
     maven { name = 'Cursemaven (fallback)'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { name = 'BlameJared (JEI API)'; url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
     maven { name = 'Shedaniel'; url = 'https://maven.shedaniel.me'; content { includeGroup 'me.shedaniel.cloth' } }
 }
 
@@ -73,7 +74,7 @@ dependencies {
     compileOnly 'com.itmecasey:bei-api:1.21.1-neoforge-2026.11.7'
     compileOnly 'com.itmecasey:smwti-api:1.21.1-neoforge-2026.11.2'
     compileOnly 'curse.maven:jade-324717:8591319'
-    compileOnly 'curse.maven:jei-238222:9393327'
+    compileOnly 'mezz.jei:jei-1.21.1-common-api:19.76.1.484'
     compileOnly 'curse.maven:roughly-enough-items-310111:6199140'
     compileOnly 'curse.maven:architectury-api-419699:8492726'
     compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
