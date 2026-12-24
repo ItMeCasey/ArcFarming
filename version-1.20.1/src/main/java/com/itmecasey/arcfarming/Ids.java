@@ -11,6 +11,6 @@ public final class Ids {
     }
 
     public static ResourceLocation of(String path) {
-        return new ResourceLocation(ModInfo.ID, path);
+        return ResourceLocation.tryBuild(ModInfo.ID, path);
     }
 }

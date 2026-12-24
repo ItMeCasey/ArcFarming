@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.Block;
 
 /** The Bio-Reactor's processes and the items' info texts, shared by every recipe viewer. */
 public final class ViewerData {
-    public static final ResourceLocation CATEGORY = new ResourceLocation(com.itmecasey.arcfarming.ModInfo.ID, "bio_reactor"); // not ModContent.id: JEI loads this before blocks may be built
+    public static final ResourceLocation CATEGORY = ResourceLocation.tryBuild(com.itmecasey.arcfarming.ModInfo.ID, "bio_reactor"); // not ModContent.id: JEI loads this before blocks may be built
     public static final int WIDTH = 116;
     public static final int HEIGHT = 40;
     public static final int FIRST_X = 6;

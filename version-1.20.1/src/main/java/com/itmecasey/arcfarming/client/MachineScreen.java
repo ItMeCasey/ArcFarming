@@ -87,7 +87,7 @@ public class MachineScreen extends CoreContainerScreen<MachineMenu> {
     }
 
     private static ItemStack item(String namespace, String path) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(namespace, path)));
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryBuild(namespace, path)));
     }
 
     private static ItemStack chip(String augment) {

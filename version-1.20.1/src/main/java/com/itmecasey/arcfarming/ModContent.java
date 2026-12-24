@@ -99,7 +99,7 @@ public final class ModContent {
     }
 
     public static ResourceLocation id(String path) {
-        return new ResourceLocation(MODID, path);
+        return ResourceLocation.tryBuild(MODID, path);
     }
 
     public static Map<String, Item> items() {
