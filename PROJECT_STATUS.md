@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-23
+Updated: 2026-12-24
 Summary: Automated farming and ranching machines for the Arc Series.
 Spend: ElevenLabs sound effects, 216 credits
 
@@ -26,3 +26,10 @@ Spend: ElevenLabs sound effects, 216 credits
 - [x] 1.20.1 ports for Forge and Fabric: build and headless self test (w:3)
 - [x] First beta on CurseForge (w:1)
 - [x] 2026.12.2 released: missing fluid models and NeoForge logo warning (w:1)
+
+## 2026.12.3 checks (11 builds)
+- [x] Startup log and deprecated calls cleaned up (w:2)
+- [x] Code review by an independent reviewer, findings fixed (w:1)
+- [x] Jar check and server start with the log read, on 11 builds (w:1)
+- [ ] Client start and joining a server with the log read, on 11 builds (w:2)
+- [ ] Released as 2026.12.3 (w:1)
