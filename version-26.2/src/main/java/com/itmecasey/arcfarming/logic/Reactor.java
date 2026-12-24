@@ -23,7 +23,7 @@ public final class Reactor {
     }
 
     public static boolean organic(ItemStack stack) {
-        return net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.containsKey(stack.getItem());
+        return com.itmecasey.arcfarming.LoaderHooks.compostable.test(stack);
     }
 
     public static void tick(ServerLevel level, BlockPos pos, MachineBlockEntity m) {

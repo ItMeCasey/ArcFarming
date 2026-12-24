@@ -19,6 +19,7 @@ public final class NeoForgeEntry {
                 event.setCanceled(true);
             }
         });
+        com.itmecasey.arcfarming.LoaderHooks.compostable = stack -> net.minecraft.world.level.block.ComposterBlock.getValue(stack) > 0; // core-bypass: Core has no compost table
         com.itmecasey.arcfarming.LoaderHooks.sidesChanged = (level, pos) -> level.invalidateCapabilities(pos); // core-bypass: Core has no capability invalidation
         ArcFarming.init(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get());
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
